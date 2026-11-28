@@ -1,11 +1,14 @@
 ---
-// One of the guide's worked examples: the language in its short written form, the names it
-// gives, and a link that opens it in the generator. The names are the ones in
+// One of the guide's worked examples, as a figure: a picture of the names the language gives
+// (drawn by the generator's own code, and a link that opens it in the generator), then what it
+// shows and the language in its short written form. The names are the ones in
 // src/content/examples.ts, which the tests hold the generator to.
+import Figure from '@eurth/style/components/Figure.astro';
 import { exampleById } from '../content/examples';
 import { newDraw } from '../names/generate';
 import { writeLink } from '../names/link';
 import { formatAffixes, formatBanned, formatEndings, formatShapes, formatSounds, sanitise } from '../names/model';
+import { cardPicture, kindCard } from '../site/look';
 
 interface Props {
   id: string;
@@ -32,51 +35,51 @@ if (example.kind === 'surname') {
   if (l.surnames.trade.on) rows.push(['From a trade', formatAffixes(l.surnames.trade.affixes)]);
 }
 const link = `/?${writeLink({ language: l, draw: newDraw(example.seed) })}`;
+const picture = cardPicture(kindCard(example.title, example.kind, example.names));
 ---
 
-<figure class="eu-card example" id={`example-${example.id}`}>
-  <figcaption class="eu-label">{example.title}</figcaption>
-  <dl>
-    {
-      rows.map(([label, value]) => (
-        <div>
-          <dt class="eu-help">{label}</dt>
-          <dd class="eu-data">{value}</dd>
-        </div>
-      ))
-    }
-  </dl>
-  <p class="made">{example.names.join(' · ')}</p>
-  <p class="eu-help">{example.note}</p>
-  <p><a href={link} data-same-tab>Open this language in the generator</a></p>
-</figure>
+<Figure class="example">
+  <a id={`example-${example.id}`} href={link} data-same-tab><img src={picture.src} alt={picture.alt} width={picture.width} height={picture.height} loading="lazy" /></a>
+  <Fragment slot="caption">
+    <strong>{example.title}.</strong>
+    {example.note}
+    <dl>
+      {
+        rows.map(([label, value]) => (
+          <div>
+            <dt>{label}</dt>
+            <dd class="eu-data">{value}</dd>
+          </div>
+        ))
+      }
+    </dl>
+  </Fragment>
+</Figure>
 
 <style>
-  .example {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
-    margin: var(--space-6) 0;
-  }
-
-  dl,
-  dd,
-  p {
-    margin: 0;
-  }
-
   dl {
     display: flex;
     flex-direction: column;
-    gap: var(--space-2);
+    gap: var(--space-1);
+    margin: var(--space-2) 0 0;
+  }
+
+  dl div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-2);
+  }
+
+  dt {
+    font: var(--type-note);
   }
 
   dd {
+    margin: 0;
     overflow-wrap: anywhere;
   }
 
-  .made {
-    font: var(--type-lead);
-    overflow-wrap: anywhere;
+  a {
+    scroll-margin-top: var(--space-4);
   }
 </style>

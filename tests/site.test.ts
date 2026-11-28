@@ -6,7 +6,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { EXAMPLES } from '../src/content/examples';
 import { GLOSSARY } from '../src/content/glossary';
-import { SOURCES } from '../src/content/sources';
+import { GUIDE_UPDATED, SOURCES } from '../src/content/sources';
+import { GLOSSARY_ART } from '../src/content/glossary-art';
 import { generate, newDraw } from '../src/names/generate';
 import { readLink } from '../src/names/link';
 import { DEFAULT_PRESET, PRESETS } from '../src/names/presets';
@@ -31,7 +32,27 @@ describe.skipIf(!built)('the generator page', () => {
     expect(html).toContain('Generate 24 names');
     expect(html).toContain('Lock seed');
     expect(html).toContain('Picked this visit');
-    for (const label of ['List as text', 'List as CSV', 'Language as JSON', 'Load language', 'Load profile', 'Save profile']) expect(html, label).toContain(label);
+    for (const label of ['Load a language file', 'Load profile', 'Save profile']) expect(html, label).toContain(label);
+  });
+
+  it('sets the language in numbered sections, with Random in the toolbar', () => {
+    const html = page('index.html');
+    for (const [step, title] of [[1, 'Sounds'], [2, 'Syllables'], [3, 'Word parts'], [4, 'Name and seed']] as const) {
+      expect(html, title).toMatch(new RegExp(`<span class="eu-step">${step}</span>.*?${title}</h3>`));
+    }
+    expect(html).toMatch(/id="eu-random-title-\d+"/);
+    for (const title of ['Places', 'People', 'Surnames', 'Picked this visit']) expect(html, title).toMatch(new RegExp(`class="eu-card-title"[^>]*>.*?${title}`));
+  });
+
+  it('lets the names leave through "Save & share" and "Export", Markdown first', () => {
+    const html = page('index.html');
+    expect(html).toMatch(/Save &amp; share<\/h3>/);
+    for (const label of ['Copy link', 'Copy description', 'Copy Markdown', 'Add my picked names to the profile', 'Nothing is kept in this browser']) expect(html, label).toContain(label);
+    expect(html).toMatch(/Export<\/h3>/);
+    const formats = [...html.matchAll(/>\s*(Markdown|Text|CSV|Language)\s*<\/(?:button|label|span)/g)].map((m) => m[1]);
+    expect(formats.slice(0, 4)).toEqual(['Markdown', 'Text', 'CSV', 'Language']);
+    expect(unescape(html).includes(`## ${DEFAULT_PRESET.language.name}`), 'the Markdown, shown to read').toBe(true);
+    expect(html).toContain('Copy text');
   });
 
   it('says warmly where to go for lists by theme', () => {
@@ -49,6 +70,7 @@ describe.skipIf(!built)('the presets page', () => {
       expect(readLink(link.slice(1)).state.language).toEqual(p.language);
       expect(html).toContain(generate(p.language, newDraw(p.seed)).place.names[0]!.text);
     }
+    expect(html.match(/class="eu-tile-art"/g)).toHaveLength(PRESETS.length);
   });
 });
 
@@ -72,7 +94,15 @@ describe.skipIf(!built)('the guide', () => {
       expect(html, heading).toContain(heading);
     }
     expect(html).toMatch(/fantasynamegenerators\.com\/\?ref=names\.eurth\.org/);
-    expect(html).toContain('Last updated <time datetime="2026-11-14">14 November 2026</time>');
+    expect(html).toMatch(new RegExp(`Last updated\\s*<time datetime="${GUIDE_UPDATED}">\\d+ \\w+ 2026</time>`));
+  });
+
+  it('shows what it explains: a picture for every example, a contents list and a way back', () => {
+    expect(html.match(/class="eu-figure example[^"]*"/g)).toHaveLength(EXAMPLES.length);
+    expect(html.match(/class="eu-figure-art"/g)!.length).toBeGreaterThanOrEqual(EXAMPLES.length + 2);
+    expect(html).toContain('eu-toc');
+    expect(html).toMatch(/class="eu-next"[\s\S]*Open the generator/);
+    for (const picture of html.matchAll(/<img[^>]*>/g)) expect(picture[0], picture[0].slice(0, 80)).toMatch(/alt="[^"]{20,}"/);
   });
 
   it('lists every source, with a link where there is one to follow', () => {
@@ -93,8 +123,16 @@ describe.skipIf(!built)('the guide', () => {
 describe.skipIf(!built)('the glossary page', () => {
   it('has every term under its own id', () => {
     const html = page('glossary/index.html');
-    for (const t of GLOSSARY) expect(html, t.id).toContain(`<dt id="${t.id}"`);
+    for (const t of GLOSSARY) expect(html, t.id).toContain(`<div class="eu-term" id="${t.id}"`);
     expect(html).toContain('DefinedTermSet');
+  });
+
+  it('draws a word in parts for the terms that are easier to see than to read', () => {
+    const html = page('glossary/index.html');
+    const ids = new Set(GLOSSARY.map((t) => t.id));
+    for (const id of Object.keys(GLOSSARY_ART)) expect(ids.has(id), id).toBe(true);
+    expect(html.match(/class="eu-term-art"/g)).toHaveLength(Object.keys(GLOSSARY_ART).length);
+    expect(Object.keys(GLOSSARY_ART).length).toBeGreaterThanOrEqual(15);
   });
 });
 
@@ -104,6 +142,15 @@ describe.skipIf(!built)('every page', () => {
       const html = page(path);
       expect(html, path).toContain('Free forever');
       expect(html, path).toContain('Generator');
+    }
+  });
+
+  it('wears the name tag in front of its name, and thanks who it learned from', () => {
+    for (const path of ['index.html', 'presets/index.html', 'guide/index.html', 'glossary/index.html', '404.html']) {
+      const html = page(path);
+      expect(html, path).toContain('class="eu-yurt eu-mark"');
+      expect(html, path).toMatch(/Language Construction Kit<\/a>/);
+      expect(html, path).toMatch(/fantasynamegenerators\.com\/\?ref=names\.eurth\.org/);
     }
   });
 });

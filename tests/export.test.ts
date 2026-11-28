@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { batchNames, csvCell, languageAsJson, languageFileName, languageFromJson, namesAsCsv, namesAsText, pickKey, picksAsText } from '../src/names/export';
+import { batchNames, csvCell, languageAsJson, languageFileName, languageFromJson, markdownProse, namesAsCsv, namesAsMarkdown, namesAsText, pickKey, picksAsText } from '../src/names/export';
 import { generate, newDraw, type Name } from '../src/names/generate';
 import { sanitise } from '../src/names/model';
 import { isPlanetName, PLANET_TOAST } from '../src/names/fun';
@@ -14,6 +14,52 @@ const names: Name[] = [
   { text: 'van Selunna', kind: 'surname', how: 'place', from: 'Selunna' },
   { text: 'Tessavin', kind: 'surname', how: 'trade', meaning: 'weaver' },
 ];
+
+describe('the list as Markdown', () => {
+  const link = 'https://names.eurth.org/?p=1.coastal.4471';
+
+  it('is a heading, the language in words, a table of names and the link back', () => {
+    const text = namesAsMarkdown(coastal(), newDraw(4471), names, link);
+    const lines = text.split('\n');
+    expect(lines[0]).toBe('## Test coast');
+    expect(lines[2]).toMatch(/^Test coast/);
+    expect(text).toContain('| Kind | Name | Note |\n| --- | --- | --- |\n| Place | Selunna |  |\n| Person | Teomir | masculine |');
+    expect(text).toContain('| Surname | van Selunna | from Selunna |');
+    expect(text.endsWith(`Seed 4471. [Open this language in Names](${link})\n`)).toBe(true);
+  });
+
+  it('adds a Picked column only when something is picked', () => {
+    expect(namesAsMarkdown(coastal(), newDraw(1), names, link)).not.toContain('Picked');
+    const text = namesAsMarkdown(coastal(), newDraw(1), names, link, new Set([pickKey(names[0]!)]));
+    expect(text).toContain('| Kind | Name | Note | Picked |');
+    expect(text).toContain('| Place | Selunna |  | yes |');
+  });
+
+  it('writes what a visitor typed literally, so it cannot turn into markup', () => {
+    const loud = sanitise({ ...coastal(), name: '# Loud *Isles* [x](y)' });
+    const text = namesAsMarkdown(loud, newDraw(1), [], link);
+    expect(text.split('\n')[0]).toBe('## \\# Loud \\*Isles\\* \\[x\\]\\(y\\)');
+    expect(text).not.toMatch(/[^\\]\*Isles/);
+    expect(text).toContain('No names yet');
+  });
+
+  it('keeps the description readable as text: no backslash before a full stop, a bracket or a hyphen', () => {
+    const text = namesAsMarkdown(coastal(), newDraw(1), names, link);
+    const paragraph = text.split('\n')[2]!;
+    expect(paragraph).toMatch(/\(l, /);
+    expect(paragraph).not.toMatch(/\\[.()-]/);
+  });
+
+  it('lets nothing in a paragraph start a block or open markup', () => {
+    expect(markdownProse('# Loud')).toBe('\\# Loud');
+    expect(markdownProse('- a list')).toBe('\\- a list');
+    expect(markdownProse('1. first')).toBe('\\1. first');
+    expect(markdownProse('> quoted')).toBe('\\> quoted');
+    expect(markdownProse('a *b* _c_ `d` [e](f) <g> | ~h~ &amp;')).toBe('a \\*b\\* \\_c\\_ \\`d\\` \\[e\\](f) \\<g\\> \\| \\~h\\~ \\&amp;');
+    expect(markdownProse('one\n\n# two')).toBe('one # two');
+    expect(markdownProse('back\\slash')).toBe('back\\\\slash');
+  });
+});
 
 describe('the list as text', () => {
   it('is the language, the seed and the three columns', () => {

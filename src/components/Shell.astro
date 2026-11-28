@@ -1,0 +1,28 @@
+---
+// Every page of Names: the suite's Page, with the two things only this tool can give it. Its
+// mark (a name tag carrying the Eurth yurt) stands in front of the name, and its own lines join
+// the footer's "With thanks".
+import { ref } from '@eurth/style/build';
+import Page from '@eurth/style/components/Page.astro';
+import ThanksItem from '@eurth/style/components/ThanksItem.astro';
+import { faBookOpen, faDragon } from '@fortawesome/free-solid-svg-icons';
+import type { ComponentProps } from 'astro/types';
+import { site } from '../../eurth.config.mjs';
+import mark from '../assets/mark.svg?raw';
+import { FANTASY_NAME_GENERATORS, sourceById } from '../content/sources';
+
+type Props = Omit<ComponentProps<typeof Page>, 'site'>;
+
+const kit = sourceById('lck')!;
+---
+
+<Page site={site} {...Astro.props}>
+  <Fragment slot="mark" set:html={mark} />
+  <slot />
+  <ThanksItem slot="thanks" icon={faBookOpen}>
+    Names owes its method to <a href={ref(kit.url!, site.host)}>{kit.by}'s Language Construction Kit</a>, where many of us first learned that a language starts with its sounds.
+  </ThanksItem>
+  <ThanksItem slot="thanks" icon={faDragon}>
+    A tip of the hat to <a href={ref(FANTASY_NAME_GENERATORS.url, site.host)}>{FANTASY_NAME_GENERATORS.name}</a>, which has a list for nearly everything and gives it away.
+  </ThanksItem>
+</Page>

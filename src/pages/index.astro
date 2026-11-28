@@ -2,7 +2,7 @@
 // The generator, and under it what search engines and newcomers both want: what it is, how to
 // use it, and answers to the usual questions (also given to search engines as structured data).
 import { faqPage, ref, webApplication } from '@eurth/style/build';
-import Page from '@eurth/style/components/Page.astro';
+import Shell from '../components/Shell.astro';
 import { site } from '../../eurth.config.mjs';
 import { FANTASY_NAME_GENERATORS } from '../content/sources';
 import Generator from '../tool/Generator.svelte';
@@ -24,10 +24,9 @@ const faq = [
 ];
 ---
 
-<Page
-  site={site}
+<Shell
   jsonld={[
-    webApplication(site, { featureList: ['Sound palette with weights', 'Syllable shapes and banned clusters', 'Place names, given names and surnames', 'Eight presets by feel', 'Link that holds the whole language', 'Text, CSV and JSON exports', 'Nation profile file'] }),
+    webApplication(site, { featureList: ['Sound palette with weights', 'Syllable shapes and banned clusters', 'Place names, given names and surnames', 'Eight presets by feel', 'Link that holds the whole language', 'Markdown, text, CSV and JSON exports', 'Nation profile file'] }),
     faqPage(faq),
   ]}
 >
@@ -44,10 +43,10 @@ const faq = [
     <section class="eu-prose">
       <h2>How it works</h2>
       <ol>
-        <li>Start from a <a href="/presets/">preset</a> that feels right, or type your own consonants and vowels.</li>
+        <li>Start from a <a href="/presets/">preset</a> that feels right, press Random for a surprise, or type your own consonants and vowels.</li>
         <li>Choose the syllable shapes and a few place endings. The names change as you do.</li>
         <li>Press Generate for another 24, or re-roll one column. Star the names you like.</li>
-        <li>Copy the link to keep the language: it gives the same names to anyone who opens it.</li>
+        <li>Copy the link to keep the language: it gives the same names to anyone who opens it. Or take the names away as Markdown, text or a spreadsheet.</li>
       </ol>
       <p>
         New to this? The <a href="/guide/">guide</a> explains how naming languages work, the <a href="/glossary/">glossary</a> has the words, and the <a href="/presets/">presets</a> show eight
@@ -73,9 +72,7 @@ const faq = [
       </dl>
     </section>
   </div>
-
-  <Fragment slot="inspirations">Names owes its method to Mark Rosenfelder's Language Construction Kit, and tips its hat to Fantasy Name Generators.</Fragment>
-</Page>
+</Shell>
 
 <style>
   .intro {

@@ -5,19 +5,26 @@
    *   - The language lives in the link (?p=… or ?d=…), read safely on arrival and kept in step.
    *   - Nothing is stored: picks last for the visit; "save" is a link, a file or the profile.
    *   - Every batch has a written description, and a line for screen readers when it arrives.
+   *   - The language is set in numbered cards on one side; the names, the picked list,
+   *     "Save & share" and "Export" are cards on the other (HANDBOOK.md, Shell and Sharing).
    *   - Only tokens and eu- classes: no colour, font or spacing of its own.
    *
    * The logic is all in src/names/; this file only shows it.
    */
-  import { faArrowsRotate, faCheck, faDice, faDownload, faFolderOpen, faLock, faLockOpen, faPlus, faRotateLeft, faStar, faTriangleExclamation, faCircleInfo } from '@fortawesome/free-solid-svg-icons';
+  import { faMarkdown } from '@fortawesome/free-brands-svg-icons';
+  import { faCheck, faCubes, faFileCode, faFileCsv, faFileExport, faFileLines, faLocationDot, faLock, faLockOpen, faPeopleRoof, faPuzzlePiece, faRotateLeft, faSeedling, faShareNodes, faStar, faUser, faVolumeHigh } from '@fortawesome/free-solid-svg-icons';
   import { createProfile, getSection, setNation, setSection, type EurthProfile } from '@eurth/profile';
   import ProfileButtons from '@eurth/profile/ProfileButtons.svelte';
-  import { calm, copyText, download, fileSlug, niceWatcher, playTones, toast } from '@eurth/style';
+  import { calm, copyText, fileSlug, niceWatcher, playTones, toast } from '@eurth/style';
+  import ExportPanel, { type ExportFormat } from '@eurth/style/components/ExportPanel.svelte';
   import Icon from '@eurth/style/components/Icon.svelte';
+  import Line from '@eurth/style/components/Line.svelte';
+  import RandomButton from '@eurth/style/components/RandomButton.svelte';
   import ShareButtons from '@eurth/style/components/ShareButtons.svelte';
+  import { lineAlert, lineClipboard, lineClose, lineConfirm, lineEdit, lineFileUpload, lineLightbulb, linePlus, lineRotate180, lineStarFilled } from '@eurth/style/line';
   import { onMount } from 'svelte';
   import { announceBatch, describeBatch, describeLanguage, howMade, KIND_TITLES } from '../names/describe';
-  import { batchNames, languageAsJson, languageFileName, languageFromJson, namesAsCsv, namesAsText, pickKey, picksAsText } from '../names/export';
+  import { batchNames, languageAsJson, languageFromJson, namesAsCsv, namesAsMarkdown, namesAsText, pickKey, picksAsText } from '../names/export';
   import { isPlanetName, PLANET_TOAST } from '../names/fun';
   import { generate, KINDS, newDraw, reroll, type Draw, type Kind, type Name } from '../names/generate';
   import { defaultState, presetOf, readLink, writeLink, type State } from '../names/link';
@@ -46,12 +53,12 @@
   let newEnding = $state('');
   let bareSlider: HTMLInputElement | undefined = $state();
 
-  const state = $derived<State>({ language, draw });
+  const current = $derived<State>({ language, draw });
   const batch = $derived(generate(language, draw));
   const names = $derived(batchNames(batch));
   const notes = $derived(review(language));
   const preset = $derived(presetOf(language));
-  const query = $derived(writeLink(state));
+  const query = $derived(writeLink(current));
   const isDefault = $derived(query === writeLink(start));
   // Before the page has loaded there is no address to read: the site's own, then.
   const link = $derived(`${ready ? `${location.origin}${location.pathname}` : `${siteUrl}/`}${isDefault ? '' : `?${query}`}`);
@@ -131,8 +138,21 @@
     // A locked seed stays; the columns move on under it. Otherwise: a new seed.
     draw = locked
       ? { seed: draw.seed, rolls: { place: draw.rolls.place + 1, given: draw.rolls.given + 1, surname: draw.rolls.surname + 1 } }
-      : newDraw(freshSeed(crypto.getRandomValues(new Uint32Array(1))[0]! / 4294967296));
+      : newDraw(freshSeed(roll()));
     arrived(KINDS);
+  }
+
+  const roll = (): number => crypto.getRandomValues(new Uint32Array(1))[0]! / 4294967296;
+
+  /** Random: another preset than the one in use, on a seed of its own. A language of your own is kept for one step back. */
+  function randomLanguage() {
+    const others = PRESETS.filter((p) => p.id !== preset?.id);
+    const chosen = others[Math.floor(roll() * others.length)]!;
+    if (!preset) before = current;
+    language = chosen.language;
+    if (!locked) draw = newDraw(freshSeed(roll()));
+    arrived(KINDS);
+    toast(`${chosen.title}: ${chosen.feel}.`);
   }
 
   function rerollColumn(kind: Kind) {
@@ -168,7 +188,7 @@
   function choosePreset(id: string) {
     const chosen = presetById(id);
     if (!chosen) return;
-    if (!preset) before = state;
+    if (!preset) before = current;
     language = chosen.language;
     // A locked seed stays, so two presets can be heard on the same draws.
     if (!locked) draw = newDraw(chosen.seed);
@@ -210,12 +230,30 @@
     picked = pickedKeys.has(key) ? picked.filter((n) => pickKey(n) !== key) : [...picked, name];
   }
 
+  let copiedPicks = $state(false);
   async function copyPicks() {
-    toast((await copyText(picksAsText(picked))) ? `${picked.length === 1 ? '1 name' : `${picked.length} names`} copied.` : "That didn't copy. Your browser may not allow it here.");
+    const ok = await copyText(picksAsText(picked));
+    toast(ok ? `${picked.length === 1 ? '1 name' : `${picked.length} names`} copied.` : "That didn't copy. Your browser may not allow it here.");
+    if (!ok) return;
+    copiedPicks = true;
+    setTimeout(() => (copiedPicks = false), 2000);
+  }
+
+  function clearPicks() {
+    picked = [];
+    toast('The picked list is empty again.');
   }
 
   // ---- Files --------------------------------------------------------------------------------
   const slug = $derived(fileSlug(language.name, 'names'));
+
+  // The result as text, for the Export card: Markdown first (the forum takes it), then the rest.
+  const formats: ExportFormat[] = [
+    { id: 'markdown', label: 'Markdown', icon: faMarkdown, extension: 'md', type: 'text/markdown', help: 'For a post on the Eurth forum or a wiki page: the language in words, the names as a table, and the link back.', make: () => namesAsMarkdown(language, draw, names, link, pickedKeys) },
+    { id: 'text', label: 'Text', icon: faFileLines, extension: 'txt', type: 'text/plain', help: 'The names as a plain list, a column at a time: for notes and messages.', make: () => namesAsText(language, draw, names) },
+    { id: 'csv', label: 'CSV', icon: faFileCsv, extension: 'csv', type: 'text/csv', help: 'For a spreadsheet: one name a row, with its kind, how it was made and whether you picked it.', make: () => namesAsCsv(names, pickedKeys) },
+    { id: 'json', label: 'Language', icon: faFileCode, extension: 'names.json', type: 'application/json', help: 'The language itself with its seed, as a file. "Load a language file" under Sounds opens it again.', make: () => languageAsJson(current) },
+  ];
 
   /** Opens the file dialogue. The input is made for the occasion, so no hidden control sits in the page. */
   function pickLanguage() {
@@ -256,9 +294,10 @@
     const name = nation.trim();
     if (!name && !profile) return null;
     const base = profile ? (name && name !== profile.meta.nation ? setNation(profile, name) : profile) : createProfile(name);
-    return setSection(base, 'names', toSection(state, { previous: getSection(base, 'names'), picks: addPicks ? picksOf(picked) : null }));
+    return setSection(base, 'names', toSection(current, { previous: getSection(base, 'names'), picks: addPicks ? picksOf(picked) : null }));
   });
 
+  const KIND_ICONS = { place: faLocationDot, given: faUser, surname: faPeopleRoof } as const;
   const span = (kind: Kind, at: 'min' | 'max') => language.length[kind][at];
   const noteOf = (name: Name): string => (name.kind === 'given' ? (name.gender && name.gender !== 'either' ? name.gender : '') : howMade(name));
   const SURNAMES: { key: 'patronymic' | 'place' | 'trade'; label: string; help: string }[] = [
@@ -270,72 +309,188 @@
 </script>
 
 <div class="generator">
-  <form class="eu-card controls" aria-labelledby="language-title" onsubmit={(e) => e.preventDefault()}>
+  <form class="controls" aria-labelledby="language-title" onsubmit={(e) => e.preventDefault()}>
     <h2 id="language-title" class="eu-visually-hidden">The language</h2>
-    <label class="eu-field">
-      <span class="eu-label">Start from a preset</span>
-      <select class="eu-select" value={preset?.id ?? ''} onchange={(e) => choosePreset(e.currentTarget.value)}>
-        {#if !preset}<option value="">Your own language</option>{/if}
-        {#each PRESETS as p (p.id)}
-          <option value={p.id}>{p.language.name} ({p.feel})</option>
-        {/each}
-      </select>
-    </label>
-    {#if before && preset}
-      <button type="button" class="eu-btn" data-click="spin" onclick={goBack}><Icon icon={faRotateLeft} /> Back to my own language</button>
-    {/if}
 
-    <ListField id="consonants" label="Consonants" value={formatSounds(language.consonants)} onchange={(text) => edit({ consonants: text })} help="Sounds as you spell them, with spaces between: th and sh are one sound each." />
-    <ListField id="vowels" label="Vowels" value={formatSounds(language.vowels)} onchange={(text) => edit({ vowels: text })} help="t*20 makes a sound twice as common. ng^0 never starts a word; h$0 never ends one." />
-
-    <fieldset class="options">
-      <legend class="eu-label">Syllable shapes</legend>
+    <section class="eu-card" aria-labelledby="sounds-title">
+      <h3 class="eu-card-title" id="sounds-title"><span class="eu-step">1</span><Icon icon={faVolumeHigh} /> Sounds</h3>
+      <label class="eu-field">
+        <span class="eu-label">Start from a preset</span>
+        <select class="eu-select" value={preset?.id ?? ''} onchange={(e) => choosePreset(e.currentTarget.value)}>
+          {#if !preset}<option value="">Your own language</option>{/if}
+          {#each PRESETS as p (p.id)}
+            <option value={p.id}>{p.language.name} ({p.feel})</option>
+          {/each}
+        </select>
+      </label>
       <div class="eu-row">
-        {#each shapeChoices as pattern (pattern)}
-          <label class="eu-pill eu-data">
-            <input type="checkbox" checked={shapeOn(pattern)} onchange={() => toggleShape(pattern)} />
-            <span class="eu-check"><Icon icon={faCheck} /></span>
-            {pattern}
-          </label>
-        {/each}
+        {#if before && preset}
+          <button type="button" class="eu-btn" data-click="spin" onclick={goBack}><Icon icon={faRotateLeft} /> Back to my own language</button>
+        {/if}
+        <button type="button" class="eu-btn" data-click="bounce" onclick={pickLanguage}><Line icon={lineFileUpload} /> Load a language file</button>
       </div>
-      <span class="eu-help">C is a consonant, V a vowel.</span>
-    </fieldset>
 
-    <fieldset class="options">
-      <legend class="eu-label">Place endings</legend>
-      <div class="eu-row">
-        {#each language.places.endings as ending (ending.text)}
-          <label class="eu-pill eu-data">
-            <input type="checkbox" checked={ending.weight > 0} onchange={() => toggleEnding(ending)} />
-            <span class="eu-check"><Icon icon={faCheck} /></span>
-            -{ending.text}
-          </label>
-        {/each}
-      </div>
-      <div class="add">
-        <label class="eu-field">
-          <span class="eu-visually-hidden">A new place ending</span>
-          <input
-            class="eu-input eu-input--data"
-            bind:value={newEnding}
-            placeholder="-grad"
-            maxlength="12"
-            autocomplete="off"
-            autocapitalize="off"
-            spellcheck="false"
-            disabled={!room}
-            onkeydown={(e) => {
-              if (e.key === 'Enter') addEnding();
-            }}
-          />
-        </label>
-        <button type="button" class="eu-btn" data-click="pop" onclick={addEnding} disabled={!room}><Icon icon={faPlus} /> Add</button>
-      </div>
-    </fieldset>
+      <ListField id="consonants" label="Consonants" value={formatSounds(language.consonants)} onchange={(text) => edit({ consonants: text })} help="Sounds as you spell them, with spaces between: th and sh are one sound each." />
+      <ListField id="vowels" label="Vowels" value={formatSounds(language.vowels)} onchange={(text) => edit({ vowels: text })} help="t*20 makes a sound twice as common. ng^0 never starts a word; h$0 never ends one." />
+    </section>
 
+    <section class="eu-card" aria-labelledby="syllables-title">
+      <h3 class="eu-card-title" id="syllables-title"><span class="eu-step">2</span><Icon icon={faCubes} /> Syllables</h3>
+      <fieldset class="options">
+        <legend class="eu-label">Syllable shapes</legend>
+        <div class="eu-row">
+          {#each shapeChoices as pattern (pattern)}
+            <label class="eu-pill eu-data">
+              <input type="checkbox" checked={shapeOn(pattern)} onchange={() => toggleShape(pattern)} />
+              <span class="eu-check"><Icon icon={faCheck} /></span>
+              {pattern}
+            </label>
+          {/each}
+        </div>
+        <span class="eu-help">C is a consonant, V a vowel.</span>
+      </fieldset>
+
+      <details class="more">
+        <summary class="eu-label">More about the sounds</summary>
+        <div class="eu-stack">
+          <ListField id="banned" label="Banned clusters" value={formatBanned(language.banned)} onchange={(text) => edit({ banned: text })} help="Runs of letters that never appear in a name, such as kt or sr." placeholder="kt sr" />
+          <ListField id="shapes" label="Shapes, with weights" value={formatShapes(language.shapes)} onchange={(text) => edit({ shapes: text })} help="CV*60 CVC*30 makes CV twice as common as CVC." />
+          <label class="eu-pill switch">
+            <input type="checkbox" checked={language.vowelsMeet} onchange={(e) => edit({ vowelsMeet: e.currentTarget.checked })} />
+            <span class="eu-check"><Icon icon={faCheck} /></span>
+            Vowels may meet between syllables
+          </label>
+          <fieldset class="options">
+            <legend class="eu-label">Syllables in a stem</legend>
+            {#each KINDS as kind (kind)}
+              <div class="lengths">
+                <span>{KIND_TITLES[kind]}</span>
+                <label class="eu-field"><span class="eu-help">Fewest</span>
+                  <select class="eu-select" value={String(span(kind, 'min'))} onchange={(e) => editLength(kind, 0, e.currentTarget.value)}>
+                    {#each [1, 2, 3, 4, 5, 6] as n (n)}<option value={String(n)}>{n}</option>{/each}
+                  </select>
+                </label>
+                <label class="eu-field"><span class="eu-help">Most</span>
+                  <select class="eu-select" value={String(span(kind, 'max'))} onchange={(e) => editLength(kind, 1, e.currentTarget.value)}>
+                    {#each [1, 2, 3, 4, 5, 6] as n (n)}<option value={String(n)}>{n}</option>{/each}
+                  </select>
+                </label>
+              </div>
+            {/each}
+          </fieldset>
+        </div>
+      </details>
+    </section>
+
+    <section class="eu-card" aria-labelledby="parts-title">
+      <h3 class="eu-card-title" id="parts-title"><span class="eu-step">3</span><Icon icon={faPuzzlePiece} /> Word parts</h3>
+      <p class="eu-help">What makes a name a place, a person or a family.</p>
+      <fieldset class="options">
+        <legend class="eu-label">Place endings</legend>
+        <div class="eu-row">
+          {#each language.places.endings as ending (ending.text)}
+            <label class="eu-pill eu-data">
+              <input type="checkbox" checked={ending.weight > 0} onchange={() => toggleEnding(ending)} />
+              <span class="eu-check"><Icon icon={faCheck} /></span>
+              -{ending.text}
+            </label>
+          {/each}
+        </div>
+        <div class="add">
+          <label class="eu-field">
+            <span class="eu-visually-hidden">A new place ending</span>
+            <input
+              class="eu-input eu-input--data"
+              bind:value={newEnding}
+              placeholder="-grad"
+              maxlength="12"
+              autocomplete="off"
+              autocapitalize="off"
+              spellcheck="false"
+              disabled={!room}
+              onkeydown={(e) => {
+                if (e.key === 'Enter') addEnding();
+              }}
+            />
+          </label>
+          <button type="button" class="eu-btn" data-click="pop" onclick={addEnding} disabled={!room}><Line icon={linePlus} /> Add</button>
+        </div>
+      </fieldset>
+
+      <details class="more">
+        <summary class="eu-label">More about places and people</summary>
+        <div class="eu-stack">
+          <ListField id="place-endings" label="Place endings, with weights" value={formatEndings(language.places.endings)} onchange={(text) => editPlaces({ endings: text })} help="vin*20 holm makes -vin twice as common as -holm." />
+          <label class="eu-field">
+            <span class="eu-label">Places with no ending: <output class="eu-data">{language.places.bare}</output> in 100</span>
+            <input bind:this={bareSlider} class="eu-range" type="range" min="0" max="100" value={language.places.bare} style:--fill="{language.places.bare}%" oninput={(e) => editPlaces({ bare: e.currentTarget.value })} />
+          </label>
+          <label class="eu-pill switch">
+            <input type="checkbox" checked={language.given.gendered} onchange={(e) => editGiven({ gendered: e.currentTarget.checked })} />
+            <span class="eu-check"><Icon icon={faCheck} /></span>
+            Given names come in feminine and masculine forms
+          </label>
+          {#if language.given.gendered}
+            <ListField id="feminine" label="Feminine endings" value={formatEndings(language.given.feminine)} onchange={(text) => editGiven({ feminine: text })} placeholder="a ia" />
+            <ListField id="masculine" label="Masculine endings" value={formatEndings(language.given.masculine)} onchange={(text) => editGiven({ masculine: text })} placeholder="o ir" />
+          {/if}
+          <ListField id="either" label={language.given.gendered ? 'Endings for either' : 'Given-name endings'} value={formatEndings(language.given.either)} onchange={(text) => editGiven({ either: text })} placeholder="in" />
+          <label class="eu-field">
+            <span class="eu-label">{language.given.gendered ? 'Names for either with no ending' : 'Given names with no ending'}: <output class="eu-data">{language.given.bare}</output> in 100</span>
+            <input class="eu-range" type="range" min="0" max="100" value={language.given.bare} style:--fill="{language.given.bare}%" oninput={(e) => editGiven({ bare: e.currentTarget.value })} />
+          </label>
+        </div>
+      </details>
+
+      <details class="more">
+        <summary class="eu-label">More about surnames</summary>
+        <div class="eu-stack">
+          <p class="eu-help">Write -sen for an ending, mac- for a beginning, and van_ for a word of its own. With none switched on, surnames are plain words of the language.</p>
+          {#each SURNAMES as s (s.key)}
+            <div class="eu-stack surname">
+              <label class="eu-pill switch">
+                <input type="checkbox" checked={patternOf(s.key).on} onchange={(e) => editSurname(s.key, { on: e.currentTarget.checked })} />
+                <span class="eu-check"><Icon icon={faCheck} /></span>
+                {s.label}
+              </label>
+              {#if patternOf(s.key).on}
+                <ListField id="surname-{s.key}" label="Its affixes" value={formatAffixes(patternOf(s.key).affixes)} onchange={(text) => editSurname(s.key, { affixes: text })} help={s.help} />
+                <label class="eu-field">
+                  <span class="eu-label">How common: <output class="eu-data">{patternOf(s.key).weight}</output></span>
+                  <input class="eu-range" type="range" min="1" max="30" value={Math.min(30, patternOf(s.key).weight)} style:--fill="{(Math.min(30, patternOf(s.key).weight) / 30) * 100}%" oninput={(e) => editSurname(s.key, { weight: e.currentTarget.value })} />
+                </label>
+              {/if}
+            </div>
+          {/each}
+        </div>
+      </details>
+    </section>
+
+    <section class="eu-card" aria-labelledby="seed-title">
+      <h3 class="eu-card-title" id="seed-title"><span class="eu-step">4</span><Icon icon={faSeedling} /> Name and seed</h3>
+      <label class="eu-field">
+        <span class="eu-label">Name of the language</span>
+        <input class="eu-input" value={language.name} maxlength="40" autocomplete="off" oninput={(e) => edit({ name: e.currentTarget.value })} />
+      </label>
+      <label class="eu-field">
+        <span class="eu-label">Seed</span>
+        <input class="eu-input eu-input--data" value={draw.seed} inputmode="numeric" maxlength="10" autocomplete="off" aria-describedby="seed-help" onchange={(e) => setSeed(e.currentTarget.value)} />
+        <span class="eu-help" id="seed-help">The same language and seed always give the same names.</span>
+      </label>
+    </section>
+  </form>
+
+  <section class="results" aria-labelledby="results-title">
+    <div class="top">
+      <h2 id="results-title" class="eu-kicker">{language.name || 'Your language'} · {names.length} {names.length === 1 ? 'name' : 'names'}</h2>
+      <span class="eu-data eu-muted">seed {draw.seed}</span>
+    </div>
+    <p class="eu-visually-hidden" aria-live="polite">{announcement}</p>
+
+    <!-- The tool's own toolbar: what makes new names. -->
     <div class="eu-row">
-      <button type="button" class="eu-btn eu-btn--primary" data-click="tumble" onclick={generateAll}><Icon icon={faDice} /> Generate 24 names</button>
+      <button type="button" class="eu-btn eu-btn--primary" data-click="tumble" onclick={generateAll}><Line icon={lineEdit} /> Generate 24 names</button>
+      <RandomButton onrandom={randomLanguage} guard={!preset} what="language" tip="Another preset, on a seed of its own" />
       <button type="button" class="eu-btn" aria-pressed={locked} onclick={() => (locked = !locked)}>
         <Icon icon={locked ? faLock : faLockOpen} />
         {locked ? 'Seed locked' : 'Lock seed'}
@@ -349,125 +504,23 @@
       <ul class="notes" aria-label="About this language">
         {#each notes as note (note.id)}
           <li class={note.level === 'problem' ? 'eu-error' : 'eu-help'}>
-            <Icon icon={note.level === 'problem' ? faTriangleExclamation : faCircleInfo} />
+            <Line icon={note.level === 'problem' ? lineAlert : lineLightbulb} />
             <span><strong>{note.level === 'problem' ? 'To fix:' : 'Note:'}</strong> {note.message}</span>
           </li>
         {/each}
       </ul>
     {/if}
     {#if !room}
-      <p class="eu-help"><Icon icon={faCircleInfo} /> This language is as big as a link can carry. Take something out before adding more.</p>
+      <p class="eu-help note"><Line icon={lineLightbulb} /> <span>This language is as big as a link can carry. Take something out before adding more.</span></p>
     {/if}
-
-    <details class="more">
-      <summary class="eu-label">The language's name and seed</summary>
-      <div class="eu-stack">
-        <label class="eu-field">
-          <span class="eu-label">Name of the language</span>
-          <input class="eu-input" value={language.name} maxlength="40" autocomplete="off" oninput={(e) => edit({ name: e.currentTarget.value })} />
-        </label>
-        <label class="eu-field">
-          <span class="eu-label">Seed</span>
-          <input class="eu-input eu-input--data" value={draw.seed} inputmode="numeric" maxlength="10" autocomplete="off" aria-describedby="seed-help" onchange={(e) => setSeed(e.currentTarget.value)} />
-          <span class="eu-help" id="seed-help">The same language and seed always give the same names.</span>
-        </label>
-      </div>
-    </details>
-
-    <details class="more">
-      <summary class="eu-label">More about the sounds</summary>
-      <div class="eu-stack">
-        <ListField id="banned" label="Banned clusters" value={formatBanned(language.banned)} onchange={(text) => edit({ banned: text })} help="Runs of letters that never appear in a name, such as kt or sr." placeholder="kt sr" />
-        <ListField id="shapes" label="Shapes, with weights" value={formatShapes(language.shapes)} onchange={(text) => edit({ shapes: text })} help="CV*60 CVC*30 makes CV twice as common as CVC." />
-        <label class="eu-pill switch">
-          <input type="checkbox" checked={language.vowelsMeet} onchange={(e) => edit({ vowelsMeet: e.currentTarget.checked })} />
-          <span class="eu-check"><Icon icon={faCheck} /></span>
-          Vowels may meet between syllables
-        </label>
-        <fieldset class="options">
-          <legend class="eu-label">Syllables in a stem</legend>
-          {#each KINDS as kind (kind)}
-            <div class="lengths">
-              <span>{KIND_TITLES[kind]}</span>
-              <label class="eu-field"><span class="eu-help">Fewest</span>
-                <select class="eu-select" value={String(span(kind, 'min'))} onchange={(e) => editLength(kind, 0, e.currentTarget.value)}>
-                  {#each [1, 2, 3, 4, 5, 6] as n (n)}<option value={String(n)}>{n}</option>{/each}
-                </select>
-              </label>
-              <label class="eu-field"><span class="eu-help">Most</span>
-                <select class="eu-select" value={String(span(kind, 'max'))} onchange={(e) => editLength(kind, 1, e.currentTarget.value)}>
-                  {#each [1, 2, 3, 4, 5, 6] as n (n)}<option value={String(n)}>{n}</option>{/each}
-                </select>
-              </label>
-            </div>
-          {/each}
-        </fieldset>
-      </div>
-    </details>
-
-    <details class="more">
-      <summary class="eu-label">More about places and people</summary>
-      <div class="eu-stack">
-        <ListField id="place-endings" label="Place endings, with weights" value={formatEndings(language.places.endings)} onchange={(text) => editPlaces({ endings: text })} help="vin*20 holm makes -vin twice as common as -holm." />
-        <label class="eu-field">
-          <span class="eu-label">Places with no ending: <output class="eu-data">{language.places.bare}</output> in 100</span>
-          <input bind:this={bareSlider} class="eu-range" type="range" min="0" max="100" value={language.places.bare} style:--fill="{language.places.bare}%" oninput={(e) => editPlaces({ bare: e.currentTarget.value })} />
-        </label>
-        <label class="eu-pill switch">
-          <input type="checkbox" checked={language.given.gendered} onchange={(e) => editGiven({ gendered: e.currentTarget.checked })} />
-          <span class="eu-check"><Icon icon={faCheck} /></span>
-          Given names come in feminine and masculine forms
-        </label>
-        {#if language.given.gendered}
-          <ListField id="feminine" label="Feminine endings" value={formatEndings(language.given.feminine)} onchange={(text) => editGiven({ feminine: text })} placeholder="a ia" />
-          <ListField id="masculine" label="Masculine endings" value={formatEndings(language.given.masculine)} onchange={(text) => editGiven({ masculine: text })} placeholder="o ir" />
-        {/if}
-        <ListField id="either" label={language.given.gendered ? 'Endings for either' : 'Given-name endings'} value={formatEndings(language.given.either)} onchange={(text) => editGiven({ either: text })} placeholder="in" />
-        <label class="eu-field">
-          <span class="eu-label">{language.given.gendered ? 'Names for either with no ending' : 'Given names with no ending'}: <output class="eu-data">{language.given.bare}</output> in 100</span>
-          <input class="eu-range" type="range" min="0" max="100" value={language.given.bare} style:--fill="{language.given.bare}%" oninput={(e) => editGiven({ bare: e.currentTarget.value })} />
-        </label>
-      </div>
-    </details>
-
-    <details class="more">
-      <summary class="eu-label">More about surnames</summary>
-      <div class="eu-stack">
-        <p class="eu-help">Write -sen for an ending, mac- for a beginning, and van_ for a word of its own. With none switched on, surnames are plain words of the language.</p>
-        {#each SURNAMES as s (s.key)}
-          <div class="eu-stack surname">
-            <label class="eu-pill switch">
-              <input type="checkbox" checked={patternOf(s.key).on} onchange={(e) => editSurname(s.key, { on: e.currentTarget.checked })} />
-              <span class="eu-check"><Icon icon={faCheck} /></span>
-              {s.label}
-            </label>
-            {#if patternOf(s.key).on}
-              <ListField id="surname-{s.key}" label="Its affixes" value={formatAffixes(patternOf(s.key).affixes)} onchange={(text) => editSurname(s.key, { affixes: text })} help={s.help} />
-              <label class="eu-field">
-                <span class="eu-label">How common: <output class="eu-data">{patternOf(s.key).weight}</output></span>
-                <input class="eu-range" type="range" min="1" max="30" value={Math.min(30, patternOf(s.key).weight)} style:--fill="{(Math.min(30, patternOf(s.key).weight) / 30) * 100}%" oninput={(e) => editSurname(s.key, { weight: e.currentTarget.value })} />
-              </label>
-            {/if}
-          </div>
-        {/each}
-      </div>
-    </details>
-  </form>
-
-  <section class="eu-card results" aria-labelledby="results-title">
-    <div class="top">
-      <h2 id="results-title" class="eu-kicker">{language.name || 'Your language'} · {names.length} {names.length === 1 ? 'result' : 'results'}</h2>
-      <span class="eu-data eu-muted">seed {draw.seed}</span>
-    </div>
-    <p class="eu-visually-hidden" aria-live="polite">{announcement}</p>
 
     <div class="columns">
       {#each KINDS as kind (kind)}
-        <div class="column">
+        <section class="eu-card column" aria-labelledby="names-{kind}">
           <div class="column-top">
-            <h3 class="eu-kicker">{KIND_TITLES[kind]}</h3>
-            <button type="button" class="eu-btn eu-btn--quiet eu-btn--icon" data-click="spin" aria-label="Re-roll {KIND_TITLES[kind].toLowerCase()}" data-tip="Re-roll {KIND_TITLES[kind].toLowerCase()}" onclick={() => rerollColumn(kind)}>
-              <Icon icon={faArrowsRotate} />
+            <h3 class="eu-card-title" id="names-{kind}"><Icon icon={KIND_ICONS[kind]} /> {KIND_TITLES[kind]} <span class="eu-count">{batch[kind].names.length}</span></h3>
+            <button type="button" class="eu-btn eu-btn--quiet eu-btn--icon" data-click="spin" aria-label="Re-roll {KIND_TITLES[kind].toLowerCase()}" data-tip="Re-roll {KIND_TITLES[kind].toLowerCase()}" data-tip-align="end" onclick={() => rerollColumn(kind)}>
+              <Line icon={lineRotate180} />
             </button>
           </div>
           {#if batch[kind].names.length === 0}
@@ -485,62 +538,62 @@
                     {#if noteOf(name)}<span class="eu-help">{noteOf(name)}</span>{/if}
                   </span>
                   <button type="button" class="eu-btn eu-btn--quiet eu-btn--icon star" data-click="pop" aria-pressed={isPicked} aria-label="{isPicked ? 'Unpick' : 'Pick'} {name.text}" onclick={() => togglePick(name)}>
-                    <Icon icon={faStar} />
+                    {#if isPicked}<Line icon={lineStarFilled} />{:else}<Icon icon={faStar} />{/if}
                   </button>
                 </li>
               {/each}
             </ul>
           {/if}
-        </div>
+        </section>
       {/each}
     </div>
 
-    <div class="picked">
-      <h3 class="eu-label">Picked this visit · {picked.length}</h3>
+    <section class="eu-card" aria-labelledby="picked-title">
+      <h3 class="eu-card-title" id="picked-title"><Icon icon={faStar} /> Picked this visit <span class="eu-count">{picked.length}</span></h3>
       {#if picked.length === 0}
         <p class="eu-help">Press the star beside a name to keep it here while you look for more. Picks last for this visit only: nothing is stored.</p>
       {:else}
         <p class="picks">{picked.map((n) => n.text).join(' · ')}</p>
         <div class="eu-row">
-          <button type="button" class="eu-btn" data-click="bounce" onclick={copyPicks}>Copy list</button>
-          <button type="button" class="eu-btn" data-click="spin" onclick={() => (picked = [])}>Clear</button>
+          <button type="button" class="eu-btn" data-click="bounce" onclick={copyPicks}><Line icon={copiedPicks ? lineConfirm : lineClipboard} /> Copy list</button>
+          <button type="button" class="eu-btn eu-btn--risky" data-click="spin" data-tip="Empties your picked list" onclick={clearPicks}><Line icon={lineClose} /> Clear</button>
         </div>
       {/if}
-    </div>
+    </section>
 
-    <ShareButtons
-      url={link}
-      {title}
-      text={`${describeLanguage(language).split('. ')[0]}. Made with ${siteName}.`}
-      description={() => describeBatch(language, draw, batch)}
-      heading={language.name ? `Share ${language.name}` : 'Share this language'}
-      said={{ link: 'Link copied: the whole language is in it.', description: 'Description copied: the language and its 24 names.' }}
-    />
-
-    <div class="eu-row">
-      <button type="button" class="eu-btn" data-click="bounce" disabled={names.length === 0} onclick={() => download(namesAsText(language, draw, names), `${slug}-${draw.seed}.txt`, 'text/plain')}><Icon icon={faDownload} /> List as text</button>
-      <button type="button" class="eu-btn" data-click="bounce" disabled={names.length === 0} onclick={() => download(namesAsCsv(names, pickedKeys), `${slug}-${draw.seed}.csv`, 'text/csv')}><Icon icon={faDownload} /> List as CSV</button>
-      <button type="button" class="eu-btn" data-click="bounce" onclick={() => download(languageAsJson(state), languageFileName(language), 'application/json')}><Icon icon={faDownload} /> Language as JSON</button>
-      <button type="button" class="eu-btn" data-click="bounce" onclick={pickLanguage}><Icon icon={faFolderOpen} /> Load language</button>
-    </div>
-
-    <div class="profile">
+    <!-- Two cards, as in Governmint: "Save & share" keeps the language or passes it on; "Export"
+         hands the names over as text, in the formats other places take. -->
+    <section class="eu-card" aria-labelledby="share-title">
+      <h3 class="eu-card-title" id="share-title"><Icon icon={faShareNodes} /> Save &amp; share</h3>
       <label class="eu-field">
         <span class="eu-label">Your nation</span>
-        <input class="eu-input" bind:value={nation} maxlength="80" autocomplete="off" placeholder="Name it to save a profile" aria-describedby="nation-help" />
+        <input class="eu-input" bind:value={nation} maxlength="80" autocomplete="off" placeholder="Name it to save a profile" />
       </label>
-      <div class="eu-row">
+      <ShareButtons
+        url={link}
+        {title}
+        text={`${describeLanguage(language).split('. ')[0]}. Made with ${siteName}.`}
+        description={() => describeBatch(language, draw, batch)}
+        markdown={() => namesAsMarkdown(language, draw, names, link, pickedKeys)}
+        heading={language.name ? `Share ${language.name}` : 'Share this language'}
+        said={{ link: 'Link copied: the whole language is in it.', description: 'Description copied: the language and its 24 names.', markdown: 'Markdown copied: the language and its names, ready for the forum or a wiki.' }}
+      >
         <ProfileButtons profile={saved} onload={profileLoaded} onerror={(errors) => toast(errors[0]?.message ?? "That file isn't a nation profile. Pick one that ends in .eurth.json.")} />
-        <label class="eu-pill switch">
-          <input type="checkbox" bind:checked={addPicks} />
-          <span class="eu-check"><Icon icon={faCheck} /></span>
-          Add my picked names
-        </label>
-      </div>
-      <p class="eu-help" id="nation-help">
-        The link holds the whole language. The profile file carries it, and the names you picked if you tick the box, from one Eurth tool to the next. Nothing is kept in this browser.
+      </ShareButtons>
+      <label class="eu-pill switch">
+        <input type="checkbox" bind:checked={addPicks} />
+        <span class="eu-check"><Icon icon={faCheck} /></span>
+        Add my picked names to the profile
+      </label>
+      <p class="eu-help">
+        The link holds the whole language and its seed, so it brings these names back exactly. The profile file carries the language, and the names you picked if you tick the box, from one Eurth tool to the next. Nothing is kept in this browser.
       </p>
-    </div>
+    </section>
+
+    <section class="eu-card" aria-labelledby="export-title">
+      <h3 class="eu-card-title" id="export-title"><Icon icon={faFileExport} /> Export</h3>
+      <ExportPanel name={`${slug}-${draw.seed}`} {formats} />
+    </section>
   </section>
 </div>
 
@@ -558,6 +611,11 @@
     flex-direction: column;
     gap: var(--space-4);
     min-width: 0;
+  }
+
+  /* A card's title is a heading without the page's own heading margins. */
+  .generator :global(.eu-card-title) {
+    margin: 0;
   }
 
   .options {
@@ -595,10 +653,12 @@
     list-style: none;
   }
 
-  .notes li {
+  .notes li,
+  .note {
     display: flex;
     gap: var(--space-2);
     align-items: flex-start;
+    margin: 0;
   }
 
   .more {
@@ -651,19 +711,23 @@
     gap: var(--space-2);
   }
 
-  .top h2,
-  .column-top h3 {
+  .top h2 {
     margin: 0;
   }
 
+  .column-top {
+    flex-wrap: nowrap;
+  }
+
+  /* One card per kind of name; they wrap under each other where three don't fit. */
   .columns {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--space-6);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+    gap: var(--space-4);
   }
 
   .column {
-    min-width: 0;
+    padding: var(--space-4);
   }
 
   .names {
@@ -719,14 +783,14 @@
     color: var(--ink);
   }
 
-  .star :global(path) {
+  .star :global(.eu-icon path) {
     fill: transparent;
     stroke: currentColor;
     stroke-width: 40px;
   }
 
-  .star[aria-pressed='true'] :global(path) {
-    fill: var(--highlight);
+  .star[aria-pressed='true'] :global(.eu-line) {
+    color: var(--highlight);
   }
 
   .star:hover {
@@ -734,21 +798,8 @@
     background: var(--hover);
   }
 
-  .picked,
-  .profile {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
-    padding-top: var(--space-4);
-    border-top: 1px solid var(--line-strong);
-  }
-
-  .picked h3,
   .picks {
     margin: 0;
-  }
-
-  .picks {
     overflow-wrap: anywhere;
   }
 
@@ -763,9 +814,4 @@
     }
   }
 
-  @media (max-width: 560px) {
-    .columns {
-      grid-template-columns: minmax(0, 1fr);
-    }
-  }
 </style>

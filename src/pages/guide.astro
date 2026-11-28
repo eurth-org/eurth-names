@@ -1,32 +1,59 @@
 ---
-// The guide: how naming languages work, with worked examples the tests run, sources and the
-// day it was last brought up to date. Search engines get the breadcrumb and the article's date.
+// The guide: how naming languages work, with pictures of what it explains (drawn at build time
+// by the generator's own code, each opening in the generator), worked examples the tests run,
+// sources and the day it was last brought up to date. Search engines get the breadcrumb and the
+// article's date.
 import { article, ref } from '@eurth/style/build';
-import Page from '@eurth/style/components/Page.astro';
+import Figure from '@eurth/style/components/Figure.astro';
+import Line from '@eurth/style/components/Line.astro';
+import Note from '@eurth/style/components/Note.astro';
+import PageHead from '@eurth/style/components/PageHead.astro';
+import Toc from '@eurth/style/components/Toc.astro';
+import { lineEdit } from '@eurth/style/line';
 import { site } from '../../eurth.config.mjs';
 import Example from '../components/Example.astro';
+import Shell from '../components/Shell.astro';
 import { FANTASY_NAME_GENERATORS, GUIDE_UPDATED, SOURCES } from '../content/sources';
+import { DEFAULT_PRESET } from '../names/presets';
+import { cardPicture, languageCard, wordPicture } from '../site/look';
 
 const headline = 'How to make a naming language';
 const description = 'How naming languages work, for worldbuilders: choosing sounds, syllable shapes and the rules between them, building place names and surnames, and borrowing from real languages with respect.';
-const updatedText = new Date(`${GUIDE_UPDATED}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const lead =
+  'A name is the first thing anyone learns about your nation, and usually the second and third as well: its capital, its ruler, the river on its border. If those names sound as though they come from the same mouths, readers believe in the place before you have explained anything.';
+
+const head = cardPicture(languageCard(DEFAULT_PRESET.language, DEFAULT_PRESET.seed, DEFAULT_PRESET.title));
+const syllable = wordPicture([
+  { text: 'str', label: 'onset' },
+  { text: 'e', label: 'nucleus', strong: true },
+  { text: 'ngth', label: 'coda' },
+]);
+const joined = wordPicture([{ text: 'Kitu', label: 'stem' }, { text: 'ia', label: 'ending', strong: true }], 'Kitia');
+const sections = [
+  { id: 'sounds', label: 'Start with the sounds' },
+  { id: 'syllables', label: 'Then the syllables' },
+  { id: 'rules', label: 'Then the rules between sounds' },
+  { id: 'parts', label: 'Word parts' },
+  { id: 'consistency', label: 'Why consistency sells a world' },
+  { id: 'borrowing', label: 'Borrowing from real languages, with respect' },
+  { id: 'stands', label: 'Where Names stands' },
+  { id: 'sources', label: 'Sources' },
+];
 ---
 
-<Page site={site} title={headline} description={description} crumbs={[{ name: 'Guide', path: '/guide/' }]} jsonld={[article(site, { headline, path: '/guide/', description, updated: GUIDE_UPDATED })]}>
-  <article class="eu-prose">
-    <p class="eu-kicker">Guide</p>
-    <h1>{headline}</h1>
-    <p class="eu-lead">
-      A name is the first thing anyone learns about your nation, and usually the second and third as well: its capital, its ruler, the river on its border. If those names sound as though they come from
-      the same mouths, readers believe in the place before you have explained anything.
-    </p>
+<Shell title={headline} description={description} crumbs={[{ name: 'Guide', path: '/guide/' }]} jsonld={[article(site, { headline, path: '/guide/', description, updated: GUIDE_UPDATED })]}>
+  <PageHead site={site} kicker="Guide" title={headline} lead={lead} updated={GUIDE_UPDATED}>
+    <a slot="art" href="/presets/"><img src={head.src} alt={head.alt} width={head.width} height={head.height} /></a>
+  </PageHead>
 
+  <div class="eu-article">
+  <article class="eu-prose">
     <p>
       You don't need to invent a whole language for that. You need a <a href="/glossary/#naming-language">naming language</a>: the sounds, the way they fit together, and a few word parts. That is an
       afternoon's work, and this guide walks through it. Every example below is a real language you can open in the <a href="/">generator</a>.
     </p>
 
-    <h2>Start with the sounds</h2>
+    <h2 id="sounds">Start with the sounds</h2>
     <p>
       Every language uses a small set of sounds, its <a href="/glossary/#phoneme">phonemes</a>, and ignores the rest. The size of that set varies more than you might think. In a survey of 562 languages,
       the smallest inventory of consonants is 6 (Rotokas, in Papua New Guinea) and the largest 122 (!Xóõ, in Botswana), with most languages in the low twenties. Vowels run from 2 qualities to 14, and
@@ -41,8 +68,11 @@ const updatedText = new Date(`${GUIDE_UPDATED}T12:00:00Z`).toLocaleDateString('e
         href="/glossary/#digraph">digraph</a
       >), and are never split. Here are two palettes with the same syllable shapes and the same seed.
     </p>
-    <Example id="palette-soft" />
-    <Example id="palette-hard" />
+    <div class="eu-figures">
+      <Example id="palette-soft" />
+      <Example id="palette-hard" />
+    </div>
+    <Note>Every picture in this guide opens in the generator, so you can change it and hear for yourself.</Note>
     <p>
       Nothing but the consonants changed. <a href="/glossary/#liquid">Liquids</a> and <a href="/glossary/#nasal">nasals</a> (l, r, m, n) make a language flow; <a href="/glossary/#stop">stops</a> (k, g,
       t, d) make it strike. Most of a language's character is decided here.
@@ -53,22 +83,31 @@ const updatedText = new Date(`${GUIDE_UPDATED}T12:00:00Z`).toLocaleDateString('e
       In English, t and n turn up constantly and z hardly at all. A language where every sound is equally likely sounds like a code. So give each sound a <a href="/glossary/#weight">weight</a>: write
       <code>l*80</code> to make l eight times as common as a sound left at the usual 10.
     </p>
-    <Example id="weights" />
+    <div class="eu-figures">
+      <Example id="weights" />
+    </div>
 
-    <h2>Then the syllables</h2>
+    <h2 id="syllables">Then the syllables</h2>
     <p>
       Sounds are grouped into <a href="/glossary/#syllable">syllables</a>, and languages differ in how much a syllable may hold. The shorthand is C for a consonant and V for a vowel. The one syllable
       every language seems to have is CV. Some allow nothing more: of 486 languages surveyed, 61 allow only a vowel with at most one consonant before it. Most (274) are a little freer, and the rest
       (151) allow real pile-ups, like the CCCVCC of English "strength".
     </p>
+    <div class="eu-figures">
+      <Figure caption="One syllable of English, as full as they come: three consonants before the vowel and three sounds after it.">
+        <img src={syllable.src} alt={syllable.alt} width={syllable.width} height={syllable.height} loading="lazy" />
+      </Figure>
+    </div>
     <p>The shapes you allow set the rhythm of your names. The same sounds, with open syllables only and then with closed ones:</p>
-    <Example id="shapes-open" />
-    <Example id="shapes-closed" />
+    <div class="eu-figures">
+      <Example id="shapes-open" />
+      <Example id="shapes-closed" />
+    </div>
     <p>
       Mix shapes and weight them, as with sounds: <code>CV*60 CVC*30 V*10</code> gives mostly open syllables with the occasional closed one, which is roughly where a great many real languages sit.
     </p>
 
-    <h2>Then the rules between sounds</h2>
+    <h2 id="rules">Then the rules between sounds</h2>
     <p>
       This is <a href="/glossary/#phonotactics">phonotactics</a>: which sounds may sit where, and next to what. It is the part most invented names get wrong, and the part that does most to make a
       language feel real. English has the sounds of "ng" and "h", but no English word starts with the first or ends with the second. No native word starts with "tl" either, though "atlas" and "bottle" show the language is happy with both sounds.
@@ -78,13 +117,17 @@ const updatedText = new Date(`${GUIDE_UPDATED}T12:00:00Z`).toLocaleDateString('e
       The simplest rule is a list of things that never happen. In Names a <a href="/glossary/#banned-cluster">banned cluster</a> never appears in any name: not inside a word, not where two syllables
       meet, and not where an ending joins on.
     </p>
-    <Example id="banned" />
+    <div class="eu-figures">
+      <Example id="banned" />
+    </div>
     <h3>Sounds with a place of their own</h3>
     <p>
       Each sound can lean towards the start or the end of a word, or away from it: <code>ng^0</code> never starts a word, <code>h$0</code> never ends one, and 3 in place of 0 makes it happen often. "Never"
       reaches inside the word too. A sound that never starts a word always follows a vowel, and one that never ends a word is always followed by one.
     </p>
-    <Example id="edges" />
+    <div class="eu-figures">
+      <Example id="edges" />
+    </div>
     <p>
       That rule is also how you get <a href="/glossary/#cluster">clusters</a> that behave. Type <code>br$0</code> and <code>st$0</code> as sounds of their own and they open syllables but never close
       them; type <code>rd^0</code> and <code>lm^0</code> and they only close them. You get "Brand" and "Storm", never "Rdabr".
@@ -95,7 +138,7 @@ const updatedText = new Date(`${GUIDE_UPDATED}T12:00:00Z`).toLocaleDateString('e
       them meet. If you want a pair to run together, type it as one vowel: <code>ai</code> is then a single sound, a <a href="/glossary/#diphthong">diphthong</a>.
     </p>
 
-    <h2>Word parts: what makes a name a place, a person or a family</h2>
+    <h2 id="parts">Word parts: what makes a name a place, a person or a family</h2>
     <p>
       So far every name is a bare word. Real names are built from parts, and the parts tell you what kind of thing is being named. That is why you can tell a town from a person in a language you
       don't speak.
@@ -105,16 +148,25 @@ const updatedText = new Date(`${GUIDE_UPDATED}T12:00:00Z`).toLocaleDateString('e
       English place names are mostly an old word and an ending that once meant something plain: -ton was a farm, -ham a homestead, -by a village in the speech of the Norse settlers. Nobody hears
       "farm" in Brighton any more, but everybody hears "town". Give your language three or four <a href="/glossary/#ending">endings</a> and its map starts to look like a map.
     </p>
-    <Example id="endings" />
+    <div class="eu-figures">
+      <Example id="endings" />
+    </div>
     <p>
       Where an ending that starts with a vowel meets a stem that ends in one, the stem gives way, as spoken languages tend to: Kitu and -ia make Kitia. That is <a href="/glossary/#elision">elision</a>,
       and Names does it for you.
     </p>
+    <div class="eu-figures">
+      <Figure caption="The stem gives up its last vowel where the ending brings one of its own.">
+        <img src={joined.src} alt={joined.alt} width={joined.width} height={joined.height} loading="lazy" />
+      </Figure>
+    </div>
     <h3>People</h3>
     <p>
       Given names often carry a marker too. If your culture marks gender in names, a pair of endings does it; if it doesn't, one set serves everyone. Either choice says something about the people.
     </p>
-    <Example id="given" />
+    <div class="eu-figures">
+      <Example id="given" />
+    </div>
     <h3>Families</h3>
     <p>
       Surnames in Britain and Ireland, and across much of Europe, come from four sources: a relative's name, a place, an occupation or a nickname. Names builds the first three from your own language: a <a
@@ -122,10 +174,12 @@ const updatedText = new Date(`${GUIDE_UPDATED}T12:00:00Z`).toLocaleDateString('e
       > from a given name, a <a href="/glossary/#place-surname">place-based surname</a> from a place name, and a <a href="/glossary/#trade-surname">trade-based surname</a> from the language's own word for
       a trade.
     </p>
-    <Example id="surnames" />
+    <div class="eu-figures">
+      <Example id="surnames" />
+    </div>
     <p>Which of the three is common tells a story: a nation of patronymics remembers its parents, and a nation of place surnames remembers where it came from.</p>
 
-    <h2>Why consistency sells a world</h2>
+    <h2 id="consistency">Why consistency sells a world</h2>
     <p>
       Tolkien said his stories grew out of his languages, not the other way round, and it shows: a reader can sort his names into peoples without a glossary. That is the test. Put three of your names
       beside three from a neighbouring nation. If a stranger can tell which are which, both languages are working.
@@ -138,7 +192,7 @@ const updatedText = new Date(`${GUIDE_UPDATED}T12:00:00Z`).toLocaleDateString('e
       The opposite is the patchwork map, where the capital came from one list, the king from another and the river from a third. Each name may be fine. Together they say that nobody lives here.
     </p>
 
-    <h2>Borrowing from real languages, with respect</h2>
+    <h2 id="borrowing">Borrowing from real languages, with respect</h2>
     <p>Every invented language borrows from real ones. There is no other source. How you borrow is what matters.</p>
     <ul>
       <li><strong>Borrow patterns, not names.</strong> "Mostly open syllables and long vowels" is a pattern anyone may use. Real people's names, and the names of real sacred places, are not set dressing.</li>
@@ -152,7 +206,7 @@ const updatedText = new Date(`${GUIDE_UPDATED}T12:00:00Z`).toLocaleDateString('e
     </ul>
     <p>This is why the <a href="/presets/">presets</a> are described by feel (soft and coastal, hard highland) and never named after a language or a people. They are starting points for something of your own.</p>
 
-    <h2>Where Names stands</h2>
+    <h2 id="stands">Where Names stands</h2>
     <p>
       We love <a href={ref(FANTASY_NAME_GENERATORS.url, site.host)}>{FANTASY_NAME_GENERATORS.name}</a>. It has a list for nearly everything, it is generous and well made, and if you need twenty names
       for a kind of thing by this evening, go there with our blessing.
@@ -162,13 +216,8 @@ const updatedText = new Date(`${GUIDE_UPDATED}T12:00:00Z`).toLocaleDateString('e
       both.
     </p>
 
-    <h2>Try it</h2>
-    <p>
-      Open the <a href="/">generator</a> and change one thing at a time: drop a consonant, add a shape, ban a cluster. Or start from one of the <a href="/presets/">presets</a>. When the names sound
-      like somewhere, give that somewhere a home: <a href="https://eurth.org" data-same-tab>Eurth</a> has a world for it to live in.
-    </p>
 
-    <h2>Sources</h2>
+    <h2 id="sources">Sources</h2>
     <ul>
       {
         SOURCES.map((s) => (
@@ -178,6 +227,18 @@ const updatedText = new Date(`${GUIDE_UPDATED}T12:00:00Z`).toLocaleDateString('e
         ))
       }
     </ul>
-    <p class="eu-muted">Last updated <time datetime={GUIDE_UPDATED}>{updatedText}</time>.</p>
   </article>
-</Page>
+  <Toc items={sections} />
+  </div>
+
+  <div class="eu-next">
+    <div class="eu-next-words">
+      <h2>Try it</h2>
+      <p>
+        Open the generator and change one thing at a time: drop a consonant, add a shape, ban a cluster. Or start from one of the <a href="/presets/">presets</a>. When the names sound like
+        somewhere, give that somewhere a home: <a href="https://eurth.org" data-same-tab>Eurth</a> has a world for it to live in.
+      </p>
+    </div>
+    <a class="eu-btn eu-btn--primary" href="/"><Line icon={lineEdit} /> Open the generator</a>
+  </div>
+</Shell>

@@ -1,9 +1,10 @@
 /**
- * What leaves the tool as text: the list of names (plain text and CSV), the picked names, and
- * the language itself as a small JSON file that loads back in.
+ * What leaves the tool as text: the list of names (Markdown, plain text and CSV), the picked
+ * names, and the language itself as a small JSON file that loads back in.
  */
+import { markdownTable, markdownText } from '@eurth/style';
 import { KINDS, type Batch, type Draw, type Kind, type Name } from './generate';
-import { howMade, KIND_TITLES, nameWithNote } from './describe';
+import { describeLanguage, howMade, KIND_TITLES, nameWithNote } from './describe';
 import { fold, sanitise, toDraft, type Language } from './model';
 import { defaultState, type State } from './link';
 import { cleanSeed } from './random';
@@ -18,6 +19,40 @@ export function namesAsText(language: Language, draw: Draw, names: readonly Name
     if (column.length === 0) continue;
     lines.push('', KIND_TITLES[kind], ...column.map(nameWithNote));
   }
+  return `${lines.join('\n')}\n`;
+}
+
+const MD_KIND: Record<Kind, string> = { place: 'Place', given: 'Person', surname: 'Surname' };
+
+/**
+ * A paragraph of prose as Markdown reads it literally. The description of a language is our own
+ * sentences with a visitor's letters inside them, so only what could turn into markup in
+ * running text is escaped, and what could start a block at the head of the line. Full stops,
+ * brackets and hyphens stay as they are: escaped, they make a paragraph hard to read as text.
+ */
+export function markdownProse(text: string): string {
+  return text
+    .replace(/\s*\n\s*/g, ' ')
+    .replace(/([\\`*_[\]<>|~&])/g, '\\$1')
+    .replace(/^(\s*)([#>+=-]|\d+[.)])/, '$1\\$2');
+}
+
+/**
+ * The language and its names as Markdown, for a post on the forum or a wiki page: a heading,
+ * what the language is, the names as a table, and the link that brings them back. Whatever a
+ * visitor typed (the language's name, its sounds) is written literally, so it can't turn into
+ * markup.
+ */
+export function namesAsMarkdown(language: Language, draw: Draw, names: readonly Name[], link: string, picked: ReadonlySet<string> = new Set()): string {
+  const lines = [`## ${markdownText(language.name === '' ? 'Names' : language.name)}`, '', markdownProse(describeLanguage(language)), ''];
+  if (names.length === 0) lines.push('No names yet: this language needs more sounds, shapes or endings.');
+  else {
+    const anyPicked = names.some((n) => picked.has(pickKey(n)));
+    const note = (n: Name): string => (n.kind === 'given' ? (n.gender && n.gender !== 'either' ? n.gender : '') : howMade(n));
+    const head = ['Kind', 'Name', 'Note', ...(anyPicked ? ['Picked'] : [])];
+    lines.push(markdownTable(head, names.map((n) => [MD_KIND[n.kind], n.text, note(n), ...(anyPicked ? [picked.has(pickKey(n)) ? 'yes' : ''] : [])])));
+  }
+  lines.push('', `Seed ${draw.seed}. [Open this language in Names](${link})`);
   return `${lines.join('\n')}\n`;
 }
 

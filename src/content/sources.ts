@@ -16,7 +16,7 @@ export interface Source {
 }
 
 /** The day the guide and its sources were last checked, as an ISO date. */
-export const GUIDE_UPDATED = '2026-11-14';
+export const GUIDE_UPDATED = '2026-11-28';
 
 export const SOURCES: readonly Source[] = [
   {

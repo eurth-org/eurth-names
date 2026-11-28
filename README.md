@@ -6,14 +6,15 @@ Names gives a nation one consistent naming language: set the sounds once, and ev
 
 We love Fantasy Name Generators and don't compete with its lists. Names does the job a list can't: everything one nation needs, from one sound system.
 
-What's planned, where work stands and what each release added is in the [roadmap](roadmap.md). The rules every Eurth tool follows are in the handbook, `node_modules/@eurth/style/HANDBOOK.md`; on anything the tools share, the handbook wins.
+What's planned, where work stands and what each release added is in the [roadmap](roadmap.md). The rules every Eurth tool follows are in the handbook, `node_modules/@eurth/style/HANDBOOK.md`; on anything the tools share, the handbook wins. It changes with each release of `@eurth/style`, so read it again before picking the work up.
 
 ## Use
 
-1. Start from one of eight presets, described by how they feel (soft and coastal, hard highland and so on), or type your own consonants and vowels.
+1. Start from one of eight presets, described by how they feel (soft and coastal, hard highland and so on), press Random for one you didn't choose, or type your own consonants and vowels.
 2. Choose syllable shapes and place endings. Behind "More" are weights, banned clusters, given-name endings and surname patterns.
 3. Press Generate for 24 names: eight places, eight people, eight surnames. Re-roll one column, lock the seed, star the names you like.
 4. Copy the link. It holds the whole language and the seed, so anyone who opens it sees the same names.
+5. Take the names away from the Export card: as Markdown for the forum or a wiki, as plain text, as CSV for a spreadsheet, or the language itself as a file.
 
 Lists are written in a short form, which the text boxes, the link and the exported file share:
 
@@ -25,7 +26,7 @@ Lists are written in a short form, which the text boxes, the link and the export
 | Affixes | `-sen mac- van_ _dottir` | Follows the name, leads it, leads it as a word of its own, follows it as a word of its own |
 | Banned | `kt sr` | Clusters that never appear in any name |
 
-Nothing is stored in the browser. Picked names last for the visit. To keep a language, copy its link, save it as a file ("Language as JSON"), or save your nation's profile file, which carries it to the other Eurth tools.
+Nothing is stored in the browser. Picked names last for the visit. To keep a language, copy its link, save it as a file (Export, Language), or save your nation's profile file, which carries it to the other Eurth tools.
 
 ## Development
 
@@ -34,10 +35,11 @@ Node 22.23 or later (CI runs on Node 26).
 ```sh
 npm install
 npm run dev          # the site while you work
-npm run check        # types
+npm run check        # types, in pages and components
 npm run build        # the static site, into dist/
 npm test             # the engine's tests and the suite's checks (those read dist/, so build first)
 npm run axe          # accessibility: every page, both themes
+npm run smoke        # the built site in real Chrome: headers, theme, nothing stored, offline
 npm run preview      # the built site with its real headers (wrangler dev)
 npm run images       # icons and the sharing image, after changing them
 ```
@@ -45,7 +47,8 @@ npm run images       # icons and the sharing image, after changing them
 - `eurth.config.mjs`: the tool's name, address, title and pages. Build time only.
 - `src/names/`: the engine, plain TypeScript with no page in it. Start at `model.ts` (what a language is) and `generate.ts` (how names are made, and the promise that no name holds a banned cluster).
 - `src/content/`: the guide's worked examples, the glossary and the sources, as data.
-- `src/tool/Generator.svelte`: the generator itself. `src/pages/`: the generator, the presets, the guide, the glossary and the 404 page.
+- `src/tool/Generator.svelte`: the generator itself. `src/pages/`: the generator, the presets, the guide, the glossary and the 404 page, each through `src/components/Shell.astro`, which adds the mark and the tool's own thanks to the suite's page.
+- `src/names/picture.ts` and `src/site/look.ts`: the pictures on the written pages (a card of names, a word cut into parts), drawn at build time from what the generator makes. `src/assets/mark.svg`: the tool's mark, a name tag carrying the Eurth yurt.
 - `tests/`: the engine's own tests, property tests on made-up languages (`properties.test.ts`), the guide's examples (`content.test.ts`), the built pages (`site.test.ts`) and the checks every Eurth tool runs (`shell.test.js`).
 - `LAUNCH_AT`: the moment the door opens.
 
@@ -55,7 +58,7 @@ Two things never to change once the site is live, because shared links depend on
 
 The site runs as a Cloudflare Worker serving static assets on its custom domain (`wrangler.jsonc`). Until the door opens it isn't deployed anywhere. The launch workflow opens the door at the time in `LAUNCH_AT`; after that, GitHub Actions deploys every push to `main` that passes, and a nightly run keeps `@eurth/style` and `@eurth/profile` up to date. Deploying uses the organisation secret `CLOUDFLARE_API_TOKEN`.
 
-Release steps: move what's done out of "Next" in the [roadmap](roadmap.md) and add a dated section for the release, set the version in `package.json`, then check, build, test and push.
+Release steps: move what's done out of "Next" in the [roadmap](roadmap.md) and add a dated section for the release, set the version in `package.json`, then check, build, test, run axe and the smoke test, and push.
 
 ## Licence
 
