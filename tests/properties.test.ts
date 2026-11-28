@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { KINDS, allNames, generate, generateColumn, newDraw, reroll, type Draw } from '../src/names/generate';
 import { languageAsJson, languageFromJson } from '../src/names/export';
 import { linkFor, readLink, writeLink } from '../src/names/link';
-import { LIMITS, affixMark, fold, sanitise, type Language } from '../src/names/model';
+import { LIMITS, affixMark, fold, sanitise, type Language, letterCount } from '../src/names/model';
 import { fromSection, toSection } from '../src/names/profile';
 import { review } from '../src/names/review';
 import { unwanted } from '../src/names/unwanted';
@@ -95,7 +95,7 @@ describe('for any language and any seed', () => {
           for (const n of column.names) {
             expect(n.kind).toBe(kind);
             expect(n.text).toBe(n.text.normalize('NFC'));
-            expect(n.text.length).toBeGreaterThan(1);
+            expect(letterCount(n.text)).toBeGreaterThan(1);
             expect(unwanted(n.text)).toBe(false);
           }
         }

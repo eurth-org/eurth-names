@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { KINDS, PER_COLUMN, TRADES, allNames, allowed, generate, generateColumn, join, newDraw, reroll, textTail, tradeWord } from '../src/names/generate';
-import { fold, sanitise, type Language } from '../src/names/model';
+import { fold, letterCount, sanitise, type Language } from '../src/names/model';
 import { unwanted } from '../src/names/unwanted';
 import { buildStem, fillable, holdsBan, prepare } from '../src/names/word';
 import { mulberry32 } from '../src/names/random';
@@ -377,5 +377,25 @@ describe('a language that cannot fill a column', () => {
   it('gives nothing, quickly, when it has nothing to give', () => {
     const batch = generate(sanitise({}), newDraw(1));
     expect(allNames(batch)).toEqual([]);
+  });
+});
+
+describe('a name of one letter', () => {
+  // Found by the property tests on the nightly run of 26 November 2026: "i̇" is an i with a dot
+  // above, two characters long, and its capital İ is one. It slipped past a check that counted
+  // characters.
+  it('is never handed out, however many characters spell it', () => {
+    const dotted = sanitise({ consonants: '', vowels: 'i\u0307', shapes: 'V', length: { place: [1, 1], given: [1, 1], surname: [1, 1] }, places: { bare: 100 } });
+    for (const kind of KINDS) expect(generateColumn(dotted, kind, 0).names).toEqual([]);
+    const longer = sanitise({ consonants: '', vowels: 'i\u0307', shapes: 'V', vowelsMeet: true, length: { place: [2, 2] }, places: { bare: 100 } });
+    for (const name of generateColumn(longer, 'place', 0).names) expect(letterCount(name.text)).toBeGreaterThanOrEqual(2);
+  });
+
+  it('counts letters as a reader does', () => {
+    expect(letterCount('İ')).toBe(1);
+    expect(letterCount('i\u0307')).toBe(1);
+    expect(letterCount('Io')).toBe(2);
+    expect(letterCount("O'Kai")).toBe(4);
+    expect(letterCount('')).toBe(0);
   });
 });

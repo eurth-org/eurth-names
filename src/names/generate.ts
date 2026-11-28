@@ -9,7 +9,7 @@
  * It also always finishes. A language too tight to fill a column gives fewer names, and
  * review.ts says why.
  */
-import { capitalise, fold, type Affix, type Ending, type Gender, type Language } from './model';
+import { capitalise, fold, letterCount, type Affix, type Ending, type Gender, type Language } from './model';
 import { chance, cleanSeed, pickWeighted, stream, type Rng } from './random';
 import { unwanted } from './unwanted';
 import { buildStem, holdsBan, prepare, type Prepared, type Stem } from './word';
@@ -255,7 +255,7 @@ export function generateColumn(language: Language, kind: Kind, seed: number, rol
     name.text = name.text.normalize('NFC');
     const key = fold(name.text);
     // One letter is not a name.
-    if (seen.has(key) || key.length < 2 || !allowed(p, name.text)) continue;
+    if (seen.has(key) || letterCount(name.text) < 2 || !allowed(p, name.text)) continue;
     seen.add(key);
     names.push(name);
   }

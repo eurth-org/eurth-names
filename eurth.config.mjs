@@ -3,6 +3,7 @@
 // <script>: it pulls in the list of every Eurth tool, and browser code must not carry that
 // (HANDBOOK.md, Launch). Hand the component what it needs as props instead.
 import { defineSite } from '@eurth/style/build';
+import { lineGrid3 } from '@eurth/style/line';
 
 export const site = defineSite({
   // The subdomain, and the tool's id in @eurth/style's tools.json.
@@ -15,7 +16,8 @@ export const site = defineSite({
   tagline: 'One naming language per nation',
   pages: [
     { href: '/', label: 'Generator' },
-    { href: '/presets/', label: 'Presets' },
+    // Not one of the pages every tool has, so it brings its own icon (HANDBOOK.md, Shell).
+    { href: '/presets/', label: 'Presets', icon: lineGrid3 },
     { href: '/guide/', label: 'Guide' },
     { href: '/glossary/', label: 'Glossary' },
   ],

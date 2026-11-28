@@ -458,6 +458,14 @@ export const sameLanguage = (a: Language, b: Language): boolean => JSON.stringif
 export const fold = (text: string): string => text.toLowerCase().normalize('NFC');
 
 /**
+ * How many letters a name has, as a reader counts them: a letter with its marks is one. "i̇"
+ * (an i and a dot above) is two characters and one letter, and its capital, İ, is one of each.
+ */
+export function letterCount(text: string): number {
+  return Array.from(text.normalize('NFC')).filter((ch) => /[\p{L}\p{N}]/u.test(ch)).length;
+}
+
+/**
  * A capital on the first letter. Left alone where the capital wouldn't fold back to the same
  * letter (a few letters in a few scripts), so that a name always folds to what it was built as.
  */

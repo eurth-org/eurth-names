@@ -6,7 +6,7 @@ Three parts: what comes next, what each release added (newest first), and what's
 
 ## Where to pick up
 
-**28 November 2026.** The site is built and meets the handbook of @eurth/style 1.11.0, re-read in full on this day. It passes every check: types (pages and components), 280 tests (the engine's own, the built pages, and the suite's checks, the "Adopted" ones included), the accessibility check on all five pages in both themes, and the smoke test in real Chrome. It is not deployed, and must not be before its door: the launch workflow does that on the evening of 11 December.
+**28 November 2026.** The site is built and meets the handbook of @eurth/style 1.11.0, re-read in full on this day. It passes every check: types (pages and components), 282 tests (the engine's own, the built pages, and the suite's checks, the "Adopted" ones included), the accessibility check on all five pages in both themes, and the smoke test in real Chrome. It is not deployed, and must not be before its door: the launch workflow does that on the evening of 11 December.
 
 What a new session needs to know:
 
@@ -18,6 +18,7 @@ What a new session needs to know:
 - **The profile section follows the handbook, not the brief.** The brief asked for the sound palette, word parts and seed in the `names` section; the handbook says a section is small and its `link` brings the whole design back. So the link carries the palette, the word parts and the seed, and the section holds `link`, `summary`, `language` and, if the person ticks the box, the picked names. Every language fits in a link of under 3,900 characters; a test holds it to that.
 - **The brief's "Latinate imperial" preset is called "Stately imperial".** Stijn chose that on 15 November 2026, so that no preset's name leans on a real language. `CLAUDE.md` keeps the brief's wording; don't change the preset back.
 - **Never update the snapshot in `tests/__snapshots__/` once the site is live:** it pins the first batch of every preset, and a change there changes every shared link. Until launch it may still be regenerated if a preset is retuned.
+- **The property tests use a random seed on every run**, so a run can find a case no run has tried before; the nightly run of 26 November found a one-letter name that way. If one fails, the log gives the seed: `FC_SEED=<seed> npx vitest run tests/properties.test.ts` replays it. On launch night alone the seed is fixed (`tests/setup.ts`), so a newly found corner case can't keep the door shut.
 - **No picture of the names to download or copy.** The result is words, so it leaves as a link, a description, Markdown, text, CSV or the language file. The handbook asks for picture downloads only where a tool makes a picture.
 
 Still to confirm with Stijn (none of it blocks the launch):
@@ -53,6 +54,7 @@ Built on 14 and 15 November 2026, and brought up to the handbook of @eurth/style
 
 - **The language model:** consonants and vowels with weights and leanings (never, seldom, as usual, often at the start and end of a word), syllable shapes with weights, banned clusters, stem lengths, place endings, given-name endings by gender or none, and three surname patterns. Every list has a short written form ("p t*14 ng^0", "CV*60 CVC", "-sen mac- van_") that the text boxes, the link and the exported file share.
 - **Names from a seed:** 8 places, 8 people and 8 surnames from a generator of our own, the same in every browser. Each column has its own stream, so re-rolling one leaves the other two alone.
+- **Every name has at least two letters,** counted as a reader counts them: a letter with its marks is one.
 - **Banned clusters never appear:** kept out while a word is built and checked again on every finished name, endings and affixes included. Property-tested on thousands of made-up languages.
 - **Two rules beyond the brief, to keep ban lists short:** vowels only meet between syllables when the language says so; and a sound that never starts a word always follows a vowel, while one that never ends a word is always followed by one. Clusters such as "br" and "rd" are typed as sounds and stay where they belong.
 - **Joins that read naturally:** where an ending that starts with a vowel meets a stem that ends in one, the stem gives way (Kitu and -ia make Kitia).

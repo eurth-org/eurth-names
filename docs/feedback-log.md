@@ -13,3 +13,4 @@ Every numbered point from the reviews, and the release that did it. The releases
 | 7 | An "Export" card, Markdown first (eurth-names#1) | Markdown, text, CSV and the language file; built, not yet released |
 | 8 | Own lines in "With thanks" (eurth-names#1) | The Language Construction Kit and Fantasy Name Generators, on every page; built, not yet released |
 | 9 | line-md icons where something happens or changes (eurth-names#1) | Generate, re-roll, a picked star, Copy list, Clear, Add, Load a language file and the notes; built, not yet released |
+| 10 | A page that isn't one of the usual ones brings its own icon for the header (handbook, Shell) | Presets has one; built, not yet released |
