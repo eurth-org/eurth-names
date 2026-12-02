@@ -14,3 +14,4 @@ Every numbered point from the reviews, and the release that did it. The releases
 | 8 | Own lines in "With thanks" (eurth-names#1) | The Language Construction Kit and Fantasy Name Generators, on every page; built, not yet released |
 | 9 | line-md icons where something happens or changes (eurth-names#1) | Generate, re-roll, a picked star, Copy list, Clear, Add, Load a language file and the notes; built, not yet released |
 | 10 | A page that isn't one of the usual ones brings its own icon for the header (handbook, Shell) | Presets has one; built, not yet released |
+| 11 | "Can you orchestrate each tool writing its own description?" (Stijn, 2 December 2026) | The About window says what Names does in two paragraphs of its own (`about` in `eurth.config.mjs`); no keyboard shortcuts to list; built, not yet released |

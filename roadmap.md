@@ -73,6 +73,7 @@ Built on 14 and 15 November 2026, and brought up to the handbook of @eurth/style
 - **A glossary** of 49 terms, twenty of them with a word cut into its parts, and **a presets page** with a tile for each preset: a picture of its names that opens it in the generator.
 - **Pictures the tool draws itself:** a card of names and a word in labelled boxes, made at build time from the generator's own output, each with a description as its alt text.
 - **Thanks, in the footer of every page:** to Mark Rosenfelder's Language Construction Kit and to Fantasy Name Generators.
+- **About, in the tool's own words** (2 December 2026, with @eurth/style 1.15.1): the suite's About window, behind the About pill, the "?" button and the ? key on every page, now says what Names does in two paragraphs of its own, where the search description stood in. Names has no keyboard shortcuts of its own, so the window lists only the suite's two.
 - **The shell, the offline copy, the security headers and the launch workflow** from @eurth/style (1.11.0 on 28 November 2026) and its starter template.
 
 ## Releases
