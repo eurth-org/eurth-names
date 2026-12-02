@@ -14,6 +14,12 @@ export const site = defineSite({
   title: 'Names: free online naming language maker for worldbuilders',
   description: 'A free name generator for worldbuilders that starts from a sound system: set the sounds once, and every place, person and family sounds like the same nation. No account needed.',
   tagline: 'One naming language per nation',
+  // What the About window says Names does (HANDBOOK.md, Shell). Names has no keyboard shortcuts of
+  // its own, so there is no "keys".
+  about: [
+    "Set a nation's sounds once: its consonants and vowels, its syllable shapes and a few place endings. Names then makes 24 names at a time from them, eight places, eight people and eight surnames, so the capital, the queen and the fishing village sound like the same country.",
+    'Start from one of eight presets, described by feel, or type your own sounds. A cluster you ban never turns up in a name, and the notes say what to loosen when a language is too tight. Star the names you like; take the lot away as Markdown, text or CSV.',
+  ],
   pages: [
     { href: '/', label: 'Generator' },
     // Not one of the pages every tool has, so it brings its own icon (HANDBOOK.md, Shell).
