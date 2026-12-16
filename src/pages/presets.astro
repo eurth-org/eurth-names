@@ -1,57 +1,46 @@
 ---
 // The presets: eight palettes described by feel, each a tile with a picture of its names that
-// opens it in the generator. The names, the pictures and the links are made at build time by
-// the generator's own code, so they can never drift apart.
-import Line from '@eurth/style/components/Line.astro';
-import PageHead from '@eurth/style/components/PageHead.astro';
-import { lineArrowRight } from '@eurth/style/line';
+// opens it in the generator. GalleryPage lays them out; this file gives the tiles. The names,
+// the pictures and the links are made at build time by the generator's own code, so they can
+// never drift apart.
+import type { GalleryItem } from '@eurth/style/build';
+import GalleryPage from '@eurth/style/components/GalleryPage.astro';
 import { site } from '../../eurth.config.mjs';
-import Shell from '../components/Shell.astro';
+import mark from '../assets/mark.svg?raw';
+import Thanks from '../components/Thanks.astro';
 import { generate, newDraw } from '../names/generate';
 import { writeLink } from '../names/link';
 import { DEFAULT_PRESET, PRESETS } from '../names/presets';
 import { cardPicture, languageCard } from '../site/look';
 
-const tiles = PRESETS.map((preset) => {
+const items: GalleryItem[] = PRESETS.map((preset) => {
   const draw = newDraw(preset.seed);
-  const surnames = generate(preset.language, draw).surname.names.slice(0, 3).map((n) => n.text);
-  return { preset, link: `/?${writeLink({ language: preset.language, draw })}`, picture: cardPicture(languageCard(preset.language, preset.seed, preset.title)), surnames };
+  const families = generate(preset.language, draw).surname.names.slice(0, 3).map((n) => n.text);
+  return {
+    name: preset.title,
+    note: `${preset.feel.charAt(0).toUpperCase()}${preset.feel.slice(1)}. ${preset.about} Surnames: ${families.join(', ')}.`,
+    href: `/?${writeLink({ language: preset.language, draw })}`,
+    art: cardPicture(languageCard(preset.language, preset.seed, preset.title)),
+  };
 });
 const head = cardPicture(languageCard(DEFAULT_PRESET.language, DEFAULT_PRESET.seed, DEFAULT_PRESET.title));
 ---
 
-<Shell
+<GalleryPage
+  site={site}
+  kicker="Presets"
+  path="/presets/"
   title="Naming language presets"
   description="Eight naming languages to start from, each described by how it feels: soft and coastal, hard highland, long-vowelled steppe and more. Open one and make it yours."
-  crumbs={[{ name: 'Presets', path: '/presets/' }]}
+  items={items}
+  go="Open in the generator"
+  next={{ label: 'Open the generator' }}
 >
-  <PageHead site={site} kicker="Presets" title="Eight ways a language can feel">
-    <Fragment slot="lead">
-      Somewhere to start. Each preset is a handful of choices about sounds, syllables and endings. Open one in the <a href="/">generator</a> and change what you like; the <a href="/guide/">guide</a>
-      explains why each choice does what it does. The presets are named for how they feel in the mouth, never for a real language or people. None is a copy of one.
-    </Fragment>
-    <img slot="art" src={head.src} alt={head.alt} width={head.width} height={head.height} />
-  </PageHead>
-  <ul class="eu-gallery">
-    {
-      tiles.map((tile) => (
-        <li>
-          <a class="eu-tile" href={tile.link} data-same-tab>
-            <div class="eu-tile-art">
-              <img src={tile.picture.src} alt={tile.picture.alt} width={tile.picture.width} height={tile.picture.height} loading="lazy" />
-            </div>
-            <div class="eu-tile-words">
-              <h2>{tile.preset.title}</h2>
-              <p class="eu-kicker">{tile.preset.feel}</p>
-              <p>{tile.preset.about}</p>
-              <p class="eu-muted">Families: {tile.surnames.join(' · ')}</p>
-              <span class="eu-tile-go">
-                Open in the generator <Line icon={lineArrowRight} />
-              </span>
-            </div>
-          </a>
-        </li>
-      ))
-    }
-  </ul>
-</Shell>
+  <Fragment slot="mark" set:html={mark} />
+  <Thanks slot="thanks" />
+  <Fragment slot="lead">
+    Eight ways a language can feel, and somewhere to start. Each preset is a handful of choices about sounds, syllables and endings. Open one in the <a href="/">generator</a> and change what you
+    like; the <a href="/guide/">guide</a> explains why each choice does what it does. The presets are named for how they feel in the mouth, never for a real language or people. None is a copy of one.
+  </Fragment>
+  <img slot="art" src={head.src} alt={head.alt} width={head.width} height={head.height} />
+</GalleryPage>

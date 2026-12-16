@@ -5,22 +5,26 @@
    *   - The language lives in the link (?p=… or ?d=…), read safely on arrival and kept in step.
    *   - Nothing is stored: picks last for the visit; "save" is a link, a file or the profile.
    *   - Every batch has a written description, and a line for screen readers when it arrives.
-   *   - The language is set in numbered cards on one side; the names, the picked list,
-   *     "Save & share" and "Export" are cards on the other (HANDBOOK.md, Shell and Sharing).
+   *   - The layout is the suite's (MakerLayout): the toolbar, the language in numbered
+   *     sections beside the names, and under both "Save & share" and "Export". The <style>
+   *     below is for what only Names has: the lists of names, the star, the "More" folds.
    *   - Only tokens and eu- classes: no colour, font or spacing of its own.
    *
    * The logic is all in src/names/; this file only shows it.
    */
   import { faMarkdown } from '@fortawesome/free-brands-svg-icons';
-  import { faCheck, faCubes, faFileCode, faFileCsv, faFileExport, faFileLines, faLocationDot, faLock, faLockOpen, faPeopleRoof, faPuzzlePiece, faRotateLeft, faSeedling, faShareNodes, faStar, faUser, faVolumeHigh } from '@fortawesome/free-solid-svg-icons';
+  import { faCheck, faCubes, faFileCode, faFileCsv, faFileLines, faLocationDot, faLock, faLockOpen, faPeopleRoof, faPuzzlePiece, faRotateLeft, faSeedling, faStar, faUser, faVolumeHigh } from '@fortawesome/free-solid-svg-icons';
   import { createProfile, getSection, setNation, setSection, type EurthProfile } from '@eurth/profile';
   import ProfileButtons from '@eurth/profile/ProfileButtons.svelte';
   import { calm, copyText, fileSlug, niceWatcher, playTones, toast } from '@eurth/style';
-  import ExportPanel, { type ExportFormat } from '@eurth/style/components/ExportPanel.svelte';
+  import ExportCard from '@eurth/style/components/ExportCard.svelte';
+  import type { ExportFormat } from '@eurth/style/components/ExportPanel.svelte';
   import Icon from '@eurth/style/components/Icon.svelte';
   import Line from '@eurth/style/components/Line.svelte';
+  import MakerLayout from '@eurth/style/components/MakerLayout.svelte';
   import RandomButton from '@eurth/style/components/RandomButton.svelte';
-  import ShareButtons from '@eurth/style/components/ShareButtons.svelte';
+  import SaveShareCard from '@eurth/style/components/SaveShareCard.svelte';
+  import Section from '@eurth/style/components/Section.svelte';
   import { lineAlert, lineClipboard, lineClose, lineConfirm, lineEdit, lineFileUpload, lineLightbulb, linePlus, lineRotate180, lineStarFilled } from '@eurth/style/line';
   import { onMount } from 'svelte';
   import { announceBatch, describeBatch, describeLanguage, howMade, KIND_TITLES } from '../names/describe';
@@ -308,12 +312,18 @@
   const patternOf = (key: 'patronymic' | 'place' | 'trade'): SurnamePattern => language.surnames[key];
 </script>
 
-<div class="generator">
-  <form class="controls" aria-labelledby="language-title" onsubmit={(e) => e.preventDefault()}>
-    <h2 id="language-title" class="eu-visually-hidden">The language</h2>
+<MakerLayout resultWidth={1.6} resultLabel="Your names">
+  {#snippet toolbar()}
+    <button type="button" class="eu-btn eu-btn--primary" data-click="tumble" onclick={generateAll}><Line icon={lineEdit} /> Generate 24 names</button>
+    <RandomButton onrandom={randomLanguage} guard={!preset} what="language" tip="Another preset, on a seed of its own" />
+    <button type="button" class="eu-btn" aria-pressed={locked} onclick={() => (locked = !locked)}>
+      <Icon icon={locked ? faLock : faLockOpen} />
+      {locked ? 'Seed locked' : 'Lock seed'}
+    </button>
+  {/snippet}
 
-    <section class="eu-card" aria-labelledby="sounds-title">
-      <h3 class="eu-card-title" id="sounds-title"><span class="eu-step">1</span><Icon icon={faVolumeHigh} /> Sounds</h3>
+  {#snippet settings()}
+    <Section id="sounds" title="Sounds" icon={faVolumeHigh} step={1}>
       <label class="eu-field">
         <span class="eu-label">Start from a preset</span>
         <select class="eu-select" value={preset?.id ?? ''} onchange={(e) => choosePreset(e.currentTarget.value)}>
@@ -332,11 +342,10 @@
 
       <ListField id="consonants" label="Consonants" value={formatSounds(language.consonants)} onchange={(text) => edit({ consonants: text })} help="Sounds as you spell them, with spaces between: th and sh are one sound each." />
       <ListField id="vowels" label="Vowels" value={formatSounds(language.vowels)} onchange={(text) => edit({ vowels: text })} help="t*20 makes a sound twice as common. ng^0 never starts a word; h$0 never ends one." />
-    </section>
+    </Section>
 
-    <section class="eu-card" aria-labelledby="syllables-title">
-      <h3 class="eu-card-title" id="syllables-title"><span class="eu-step">2</span><Icon icon={faCubes} /> Syllables</h3>
-      <fieldset class="options">
+    <Section id="syllables" title="Syllables" icon={faCubes} step={2}>
+      <fieldset class="eu-options">
         <legend class="eu-label">Syllable shapes</legend>
         <div class="eu-row">
           {#each shapeChoices as pattern (pattern)}
@@ -360,7 +369,7 @@
             <span class="eu-check"><Icon icon={faCheck} /></span>
             Vowels may meet between syllables
           </label>
-          <fieldset class="options">
+          <fieldset class="eu-options">
             <legend class="eu-label">Syllables in a stem</legend>
             {#each KINDS as kind (kind)}
               <div class="lengths">
@@ -380,12 +389,10 @@
           </fieldset>
         </div>
       </details>
-    </section>
+    </Section>
 
-    <section class="eu-card" aria-labelledby="parts-title">
-      <h3 class="eu-card-title" id="parts-title"><span class="eu-step">3</span><Icon icon={faPuzzlePiece} /> Word parts</h3>
-      <p class="eu-help">What makes a name a place, a person or a family.</p>
-      <fieldset class="options">
+    <Section id="parts" title="Word parts" icon={faPuzzlePiece} step={3} help="What makes a name a place, a person or a family.">
+      <fieldset class="eu-options">
         <legend class="eu-label">Place endings</legend>
         <div class="eu-row">
           {#each language.places.endings as ending (ending.text)}
@@ -464,38 +471,33 @@
           {/each}
         </div>
       </details>
-    </section>
+    </Section>
 
-    <section class="eu-card" aria-labelledby="seed-title">
-      <h3 class="eu-card-title" id="seed-title"><span class="eu-step">4</span><Icon icon={faSeedling} /> Name and seed</h3>
+    <Section id="seed" title="Names and seed" icon={faSeedling} step={4}>
       <label class="eu-field">
         <span class="eu-label">Name of the language</span>
         <input class="eu-input" value={language.name} maxlength="40" autocomplete="off" oninput={(e) => edit({ name: e.currentTarget.value })} />
+      </label>
+      <label class="eu-field">
+        <span class="eu-label">Your nation</span>
+        <input class="eu-input" bind:value={nation} maxlength="80" autocomplete="off" aria-describedby="nation-help" />
+        <span class="eu-help" id="nation-help">For the profile file only: name your nation to switch on "Save profile".</span>
       </label>
       <label class="eu-field">
         <span class="eu-label">Seed</span>
         <input class="eu-input eu-input--data" value={draw.seed} inputmode="numeric" maxlength="10" autocomplete="off" aria-describedby="seed-help" onchange={(e) => setSeed(e.currentTarget.value)} />
         <span class="eu-help" id="seed-help">The same language and seed always give the same names.</span>
       </label>
-    </section>
-  </form>
+    </Section>
+  {/snippet}
 
-  <section class="results" aria-labelledby="results-title">
+  {#snippet result()}
     <div class="top">
       <h2 id="results-title" class="eu-kicker">{language.name || 'Your language'} · {names.length} {names.length === 1 ? 'name' : 'names'}</h2>
       <span class="eu-data eu-muted">seed {draw.seed}</span>
     </div>
     <p class="eu-visually-hidden" aria-live="polite">{announcement}</p>
 
-    <!-- The tool's own toolbar: what makes new names. -->
-    <div class="eu-row">
-      <button type="button" class="eu-btn eu-btn--primary" data-click="tumble" onclick={generateAll}><Line icon={lineEdit} /> Generate 24 names</button>
-      <RandomButton onrandom={randomLanguage} guard={!preset} what="language" tip="Another preset, on a seed of its own" />
-      <button type="button" class="eu-btn" aria-pressed={locked} onclick={() => (locked = !locked)}>
-        <Icon icon={locked ? faLock : faLockOpen} />
-        {locked ? 'Seed locked' : 'Lock seed'}
-      </button>
-    </div>
     <p class="eu-help">
       {locked ? `Seed ${draw.seed} stays: Generate moves all three columns on under it, and a preset is heard on the same draws.` : 'Each Generate picks a new seed. Lock it to keep the one you have.'}
     </p>
@@ -516,13 +518,12 @@
 
     <div class="columns">
       {#each KINDS as kind (kind)}
-        <section class="eu-card column" aria-labelledby="names-{kind}">
-          <div class="column-top">
-            <h3 class="eu-card-title" id="names-{kind}"><Icon icon={KIND_ICONS[kind]} /> {KIND_TITLES[kind]} <span class="eu-count">{batch[kind].names.length}</span></h3>
-            <button type="button" class="eu-btn eu-btn--quiet eu-btn--icon" data-click="spin" aria-label="Re-roll {KIND_TITLES[kind].toLowerCase()}" data-tip="Re-roll {KIND_TITLES[kind].toLowerCase()}" data-tip-align="end" onclick={() => rerollColumn(kind)}>
+        <Section id="names-{kind}" title={KIND_TITLES[kind]} icon={KIND_ICONS[kind]} level={3}>
+          {#snippet heading()}
+            <button type="button" class="eu-btn eu-btn--quiet eu-btn--icon reroll" data-click="spin" aria-label="Re-roll {KIND_TITLES[kind].toLowerCase()}" data-tip="Re-roll {KIND_TITLES[kind].toLowerCase()}" data-tip-align="end" onclick={() => rerollColumn(kind)}>
               <Line icon={lineRotate180} />
             </button>
-          </div>
+          {/snippet}
           {#if batch[kind].names.length === 0}
             <p class="eu-help">No {KIND_TITLES[kind].toLowerCase()} yet: see what's noted about the language.</p>
           {:else}
@@ -544,12 +545,11 @@
               {/each}
             </ul>
           {/if}
-        </section>
+        </Section>
       {/each}
     </div>
 
-    <section class="eu-card" aria-labelledby="picked-title">
-      <h3 class="eu-card-title" id="picked-title"><Icon icon={faStar} /> Picked this visit <span class="eu-count">{picked.length}</span></h3>
+    <Section id="picked" title="Picked this visit" icon={faStar} count={picked.length} level={3}>
       {#if picked.length === 0}
         <p class="eu-help">Press the star beside a name to keep it here while you look for more. Picks last for this visit only: nothing is stored.</p>
       {:else}
@@ -558,76 +558,35 @@
           <button type="button" class="eu-btn" data-click="bounce" onclick={copyPicks}><Line icon={copiedPicks ? lineConfirm : lineClipboard} /> Copy list</button>
           <button type="button" class="eu-btn eu-btn--risky" data-click="spin" data-tip="Empties your picked list" onclick={clearPicks}><Line icon={lineClose} /> Clear</button>
         </div>
+        <label class="eu-pill switch">
+          <input type="checkbox" bind:checked={addPicks} />
+          <span class="eu-check"><Icon icon={faCheck} /></span>
+          Add my picked names to the profile
+        </label>
       {/if}
-    </section>
+    </Section>
+  {/snippet}
 
-    <!-- Two cards, as in Governmint: "Save & share" keeps the language or passes it on; "Export"
-         hands the names over as text, in the formats other places take. -->
-    <section class="eu-card" aria-labelledby="share-title">
-      <h3 class="eu-card-title" id="share-title"><Icon icon={faShareNodes} /> Save &amp; share</h3>
-      <label class="eu-field">
-        <span class="eu-label">Your nation</span>
-        <input class="eu-input" bind:value={nation} maxlength="80" autocomplete="off" placeholder="Name it to save a profile" />
-      </label>
-      <ShareButtons
-        url={link}
-        {title}
-        text={`${describeLanguage(language).split('. ')[0]}. Made with ${siteName}.`}
-        description={() => describeBatch(language, draw, batch)}
-        markdown={() => namesAsMarkdown(language, draw, names, link, pickedKeys)}
-        heading={language.name ? `Share ${language.name}` : 'Share this language'}
-        said={{ link: 'Link copied: the whole language is in it.', description: 'Description copied: the language and its 24 names.', markdown: 'Markdown copied: the language and its names, ready for the forum or a wiki.' }}
-      >
-        <ProfileButtons profile={saved} onload={profileLoaded} onerror={(errors) => toast(errors[0]?.message ?? "That file isn't a nation profile. Pick one that ends in .eurth.json.")} />
-      </ShareButtons>
-      <label class="eu-pill switch">
-        <input type="checkbox" bind:checked={addPicks} />
-        <span class="eu-check"><Icon icon={faCheck} /></span>
-        Add my picked names to the profile
-      </label>
-      <p class="eu-help">
-        The link holds the whole language and its seed, so it brings these names back exactly. The profile file carries the language, and the names you picked if you tick the box, from one Eurth tool to the next. Nothing is kept in this browser.
-      </p>
-    </section>
-
-    <section class="eu-card" aria-labelledby="export-title">
-      <h3 class="eu-card-title" id="export-title"><Icon icon={faFileExport} /> Export</h3>
-      <ExportPanel name={`${slug}-${draw.seed}`} {formats} />
-    </section>
-  </section>
-</div>
+  <!-- Two cards, as in Governmint: "Save & share" keeps the language or passes it on; "Export"
+       hands the names over as text, in the formats other places take. -->
+  {#snippet after()}
+    <SaveShareCard
+      url={link}
+      {title}
+      text={`${describeLanguage(language).split('. ')[0]}. Made with ${siteName}.`}
+      description={() => describeBatch(language, draw, batch)}
+      markdown={() => namesAsMarkdown(language, draw, names, link, pickedKeys)}
+      shareHeading={language.name ? `Share ${language.name}` : 'Share this language'}
+      said={{ link: 'Link copied: the whole language is in it.', description: 'Description copied: the language and its 24 names.', markdown: 'Markdown copied: the language and its names, ready for the forum or a wiki.' }}
+      help="The link holds the whole language and its seed, so it brings these names back exactly. The profile file carries the language from one Eurth tool to the next, with the names you picked if you ask for them. Nothing is kept in this browser."
+    >
+      <ProfileButtons profile={saved} onload={profileLoaded} onerror={(errors) => toast(errors[0]?.message ?? "That file isn't a nation profile. Pick one that ends in .eurth.json.")} />
+    </SaveShareCard>
+    <ExportCard name={`${slug}-${draw.seed}`} {formats} />
+  {/snippet}
+</MakerLayout>
 
 <style>
-  .generator {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
-    gap: var(--space-6);
-    align-items: start;
-  }
-
-  .controls,
-  .results {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-4);
-    min-width: 0;
-  }
-
-  /* A card's title is a heading without the page's own heading margins. */
-  .generator :global(.eu-card-title) {
-    margin: 0;
-  }
-
-  .options {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-    min-width: 0;
-    margin: 0;
-    padding: 0;
-    border: 0;
-  }
-
   .add {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -702,8 +661,7 @@
     align-items: end;
   }
 
-  .top,
-  .column-top {
+  .top {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -715,10 +673,6 @@
     margin: 0;
   }
 
-  .column-top {
-    flex-wrap: nowrap;
-  }
-
   /* One card per kind of name; they wrap under each other where three don't fit. */
   .columns {
     display: grid;
@@ -726,8 +680,13 @@
     gap: var(--space-4);
   }
 
-  .column {
+  .columns > :global(.eu-card) {
     padding: var(--space-4);
+  }
+
+  /* At the far end of its card's title. */
+  .reroll {
+    margin-inline-start: auto;
   }
 
   .names {
@@ -802,16 +761,4 @@
     margin: 0;
     overflow-wrap: anywhere;
   }
-
-  @media (max-width: 900px) {
-    .generator {
-      grid-template-columns: minmax(0, 1fr);
-    }
-
-    /* On a phone the names come first: they are what the visitor came for. */
-    .results {
-      order: -1;
-    }
-  }
-
 </style>
