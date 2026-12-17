@@ -16,3 +16,4 @@ Every numbered point from the reviews, and the release that did it. The releases
 | 10 | A page that isn't one of the usual ones brings its own icon for the header (handbook, Shell) | Presets has one (12 December 2026) |
 | 11 | "Can you orchestrate each tool writing its own description?" (Stijn, 2 December 2026) | The About window says what Names does in two paragraphs of its own (`about` in `eurth.config.mjs`); no keyboard shortcuts to list (12 December 2026) |
 | 12 | The pages and the generator on the suite's shared layouts, and `issues: write` for the nightly run (eurth-names#2) | All five, with no layout left in the generator's own styles (16 December 2026) |
+| 13 | "Names needs to follow the standard @eurth/style like all the other tools do." (Stijn, 17 December 2026) | Compared with the suite's starter and Seats, part by part; the one difference left, the result staying in view beside the settings, is in (17 December 2026) |

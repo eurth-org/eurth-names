@@ -6,7 +6,7 @@ Three parts: what comes next, what each release added (newest first), and what's
 
 ## Where to pick up
 
-**16 December 2026.** The site is live at names.eurth.org and every green push to `main` deploys, so work on a branch. It meets the handbook of @eurth/style 1.17.0 and sits on the suite's shared layouts. No issue is open apart from what is under "Next".
+**17 December 2026.** The site is live at names.eurth.org and every green push to `main` deploys, so work on a branch. It meets the handbook of @eurth/style 1.17.0 and sits on the suite's shared layouts. No issue is open apart from what is under "Next".
 
 What a new session needs to know:
 
@@ -41,10 +41,11 @@ Still to confirm with Stijn:
 - **Stress and pronunciation:** mark the stressed syllable, and a rough guide to saying each name.
 - **Send to another tool:** open Cities or Dynasty with names from the picked list, once those tools read the profile's `names` section.
 
-## 16 December 2026: on the suite's shared layouts
+## 17 December 2026: on the suite's shared layouts
 
 - **Every page is laid out by @eurth/style** (eurth-names#2): the start page by `MakerPage`, the generator by `MakerLayout`, the presets by `GalleryPage`, the guide by `GuidePage` and the glossary by `GlossaryPage`. A change to an arrangement now reaches Names on the nightly run, with no work here.
 - **The toolbar runs across the top** of the generator (Generate, Random, Lock seed), and "Save & share" and "Export" stand side by side under the language and the names.
+- **The names stay in view** while the settings scroll by, as the result does in the suite's starter and in Seats. Only while all of it fits on the screen: `pin` is for a result shorter than that, and a list of picks can outgrow a small one.
 - **"Your nation" moved** to the fourth card, now "Names and seed", and "Add my picked names to the profile" to the picked list, where it shows once a name is picked.
 - **The presets page is titled "Naming language presets"**, and each tile names a few surnames in its text. Guide, glossary and presets all end with a way back to the generator.
 - **The nightly run says when it holds an update back:** it may open an issue here.

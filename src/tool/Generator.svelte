@@ -52,6 +52,10 @@
   let nation = $state('');
   let ready = $state(false);
   let announcement = $state('');
+  /** The first line of the result, to find the column it stands in. */
+  let resultTop = $state<HTMLElement>();
+  /** Does the whole result fit on the screen? Then it stays in view while the settings scroll. */
+  let fits = $state(false);
   /** The language as it was before a preset replaced it, for one step back. */
   let before = $state.raw<State | null>(null);
   let newEnding = $state('');
@@ -117,6 +121,26 @@
       toast("That link didn't hold a language we could read, so here is one to start from.");
     }
     return () => cancelAnimationFrame(frame);
+  });
+
+  // MakerLayout's `pin` is for a result shorter than the screen (HANDBOOK.md, Layouts). Ours grows
+  // with the picks and the notes, so it is measured: pinned while it fits, and left to scroll when
+  // its foot would hang below the edge, out of reach until the settings end.
+  $effect(() => {
+    const column = resultTop?.parentElement;
+    if (!column) return;
+    const measure = () => {
+      const covered = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--eu-sticky-top')) || 0;
+      const space = Number.parseFloat(getComputedStyle(column).rowGap) || 0;
+      fits = column.offsetHeight + covered + space <= window.innerHeight;
+    };
+    const watcher = new ResizeObserver(measure);
+    watcher.observe(column);
+    window.addEventListener('resize', measure);
+    return () => {
+      watcher.disconnect();
+      window.removeEventListener('resize', measure);
+    };
   });
 
   // The address bar follows the language, so the link can be copied from there too.
@@ -312,7 +336,7 @@
   const patternOf = (key: 'patronymic' | 'place' | 'trade'): SurnamePattern => language.surnames[key];
 </script>
 
-<MakerLayout resultWidth={1.6} resultLabel="Your names">
+<MakerLayout pin={fits} resultWidth={1.6} resultLabel="Your names">
   {#snippet toolbar()}
     <button type="button" class="eu-btn eu-btn--primary" data-click="tumble" onclick={generateAll}><Line icon={lineEdit} /> Generate 24 names</button>
     <RandomButton onrandom={randomLanguage} guard={!preset} what="language" tip="Another preset, on a seed of its own" />
@@ -492,7 +516,7 @@
   {/snippet}
 
   {#snippet result()}
-    <div class="top">
+    <div class="top" bind:this={resultTop}>
       <h2 id="results-title" class="eu-kicker">{language.name || 'Your language'} · {names.length} {names.length === 1 ? 'name' : 'names'}</h2>
       <span class="eu-data eu-muted">seed {draw.seed}</span>
     </div>
