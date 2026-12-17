@@ -1,11 +1,16 @@
 ---
-import Shell from '../components/Shell.astro';
+import Page from '@eurth/style/components/Page.astro';
+import { site } from '../../eurth.config.mjs';
+import mark from '../assets/mark.svg?raw';
+import Thanks from '../components/Thanks.astro';
 ---
 
-<Shell title="Page not found" description="This page doesn't exist. The generator, the presets, the guide and the glossary do." noindex>
+<Page site={site} title="Page not found" description="This page doesn't exist. The generator, the presets, the guide and the glossary do." noindex>
+  <Fragment slot="mark" set:html={mark} />
+  <Thanks slot="thanks" />
   <div class="eu-prose">
     <h1>Page not found</h1>
     <p class="eu-lead">There's nothing at this address. It may have moved, or the link may have lost a letter on the way, which in a naming language changes everything.</p>
     <p><a class="eu-btn" href="/">Back to the generator</a></p>
   </div>
-</Shell>
+</Page>

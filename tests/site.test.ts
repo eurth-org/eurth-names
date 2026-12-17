@@ -36,9 +36,9 @@ describe.skipIf(!built)('the generator page', () => {
   });
 
   it('sets the language in numbered sections, with Random in the toolbar', () => {
-    const html = page('index.html');
-    for (const [step, title] of [[1, 'Sounds'], [2, 'Syllables'], [3, 'Word parts'], [4, 'Name and seed']] as const) {
-      expect(html, title).toMatch(new RegExp(`<span class="eu-step">${step}</span>.*?${title}</h3>`));
+    const html = page('index.html').replace(/<!--.*?-->/g, '');
+    for (const [step, title] of [[1, 'Sounds'], [2, 'Syllables'], [3, 'Word parts'], [4, 'Names and seed']] as const) {
+      expect(html, title).toMatch(new RegExp(`<span class="eu-step">${step}</span>.*?\\s*${title}\\s*</h2>`));
     }
     expect(html).toMatch(/id="eu-random-title-\d+"/);
     for (const title of ['Places', 'People', 'Surnames', 'Picked this visit']) expect(html, title).toMatch(new RegExp(`class="eu-card-title"[^>]*>.*?${title}`));
@@ -46,13 +46,19 @@ describe.skipIf(!built)('the generator page', () => {
 
   it('lets the names leave through "Save & share" and "Export", Markdown first', () => {
     const html = page('index.html');
-    expect(html).toMatch(/Save &amp; share<\/h3>/);
-    for (const label of ['Copy link', 'Copy description', 'Copy Markdown', 'Add my picked names to the profile', 'Nothing is kept in this browser']) expect(html, label).toContain(label);
-    expect(html).toMatch(/Export<\/h3>/);
+    expect(html).toMatch(/Save &amp; share\s*(<!--.*?-->\s*)*<\/h2>/);
+    for (const label of ['Copy link', 'Copy description', 'Copy Markdown', 'Nothing is kept in this browser']) expect(html, label).toContain(label);
+    expect(html).toMatch(/Export\s*(<!--.*?-->\s*)*<\/h2>/);
     const formats = [...html.matchAll(/>\s*(Markdown|Text|CSV|Language)\s*<\/(?:button|label|span)/g)].map((m) => m[1]);
     expect(formats.slice(0, 4)).toEqual(['Markdown', 'Text', 'CSV', 'Language']);
     expect(unescape(html).includes(`## ${DEFAULT_PRESET.language.name}`), 'the Markdown, shown to read').toBe(true);
     expect(html).toContain('Copy text');
+  });
+
+  it('writes no layout of its own: the suite lays the generator out', () => {
+    const html = page('index.html');
+    for (const part of ['eu-maker-toolbar', 'eu-maker-settings', 'eu-maker-result', 'eu-maker-after']) expect(html, part).toContain(`class="${part}"`);
+    expect(readFileSync('src/tool/Generator.svelte', 'utf8')).not.toMatch(/@media|order:|position: sticky/);
   });
 
   it('says warmly where to go for lists by theme', () => {

@@ -61,7 +61,7 @@ export function namesPicture(card: NamesCard, look: Look): string {
 
   let body = `<rect x="${pad}" y="${pad}" width="${width - pad * 2}" height="${height - pad * 2}" rx="12" fill="${look.card}"/>`;
   body += `<text x="${pad + 24}" y="${pad + 44}" font-size="${fits(card.title, 26, width - pad * 2 - 48)}" font-weight="700" fill="${look.ink}">${esc(card.title)}</text>`;
-  if (card.note) body += `<text x="${pad + 24}" y="${pad + 72}" font-size="15" font-family="${esc(look.mono)}" fill="${look.muted}">${esc(cut(card.note, 56))}</text>`;
+  if (card.note) body += `<text x="${pad + 24}" y="${pad + 72}" font-size="15" font-family="${esc(look.mono)}" fill="${look.muted}">${esc(cut(card.note, 52))}</text>`;
 
   columns.forEach((column, c) => {
     const x = pad + 24 + c * (room + gap);

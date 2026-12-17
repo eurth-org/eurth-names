@@ -19,6 +19,14 @@ describe('a card of names', () => {
     expect(namesPictureAlt(card)).toBe('Soft and coastal (l m n · a e). Places: Selunna · Liro · Maneth · Vethmar. People: Teomir · Alisa.');
   });
 
+  it('cuts a long line of sounds before the edge of the card', () => {
+    const svg = namesPicture({ ...card, note: 'a '.repeat(60) }, look);
+    const note = /font-size="15"[^>]*>([^<]*)</.exec(svg)![1]!;
+    expect(note.endsWith('…')).toBe(true);
+    // 15px in a monospaced font is about 9px a letter; the card has room for 480px.
+    expect(Array.from(note).length * 9).toBeLessThanOrEqual(480);
+  });
+
   it('splits one long list over two columns and reads them as one', () => {
     const names = ['A1', 'B2', 'C3', 'D4', 'E5', 'F6', 'G7', 'H8', 'I9'];
     const columns = inTwo('Places', names);
